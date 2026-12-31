@@ -4,6 +4,7 @@ import { EventModal } from './components/EventModal';
 import { HudOverlay, type DockTab } from './components/HudOverlay';
 import { TitleScreen } from './components/TitleScreen';
 import { sound } from './game/audio';
+import { connectCatalogue } from './game/matchCatalogue';
 import {
   adoptPet,
   advanceGardenGrowth,
@@ -91,6 +92,7 @@ export default function App() {
   const [nearby, setNearby] = useState<NearbyInteractable | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<DockTab>('life');
+  const [jodohRequest,setJodohRequest]=useState(0);
   const [dockOpen, setDockOpen] = useState(true);
 
   const lifeRef = useRef<LifeState>(life);
@@ -106,6 +108,9 @@ export default function App() {
   const commitLife = useCallback((mutator: (draft: LifeState) => void) => {
     const next = cloneState(lifeRef.current);
     mutator(next);
+    if(next.age>=26&&next.alive&&next.spouses.length<lifeRef.current.spouses.length){
+      setActiveTab('romance');setDockOpen(true);setMenuOpen(false);setJodohRequest(v=>v+1);
+    }
     if (!next.alive && next.deathSummary) {
       const updatedBest = saveBestRecord(next.deathSummary);
       setBest(updatedBest);
@@ -190,6 +195,7 @@ export default function App() {
       setLife(fresh);
       setTimeSpeed(0);
       setActiveTab('life');
+      setJodohRequest(0);
       setDockOpen(true);
       setMenuOpen(false);
       setNearby(null);
@@ -338,6 +344,8 @@ export default function App() {
           }}
           onEndDating={id=>commitLife(d=>{const res=endDating(d,id);d.lastToast=res.message;})}
           onQualityTime={id=>commitLife(d=>{const res=spendQualityTime(d,id);d.lastToast=res.message;if(res.ok)sound.playLove();})}
+          jodohRequest={jodohRequest}
+          onConnectCatalogue={id=>commitLife(d=>{const res=connectCatalogue(d,id);d.lastToast=res.message;if(res.ok)sound.playTalk();})}
           onMeetOnline={()=>commitLife(d=>{const res=meetOnline(d);d.lastToast=res.message;if(res.ok)sound.playTalk();else sound.playBad();})}
           onFocusNeighbour={(id) => {
             commitLife((d) => {

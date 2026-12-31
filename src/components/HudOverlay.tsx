@@ -19,7 +19,9 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect,useState } from 'react';
+import { MatchCatalogue } from './MatchCatalogue';
+import { PersonPortrait } from './PersonPortrait';
 import {
   BRACKET_INFO,
   CARS,
@@ -34,7 +36,7 @@ import {
   STAGE_LABEL_BM,
   UNI_COURSES,
 } from '../game/content';
-import { getChapterForAge, getMaxSpouses, partTimeRequirement,partTimeNetPay,tuitionFunding,projectedSalary, PERSONALITY_BM, isPotentialMatch, getProposalChance } from '../game/lifeSim';
+import { getChapterForAge, getMaxSpouses, partTimeRequirement,partTimeNetPay,tuitionFunding,projectedSalary, PERSONALITY_BM, isPotentialMatch } from '../game/lifeSim';
 import { BUS_DESTINATIONS, LANDMARK_LIST, type LandmarkId } from '../game/worldData';
 import type {
   CarTier,
@@ -101,6 +103,8 @@ interface HudOverlayProps {
   onOpenLawyerCase: () => void;
   onFocusNeighbour: (id: string) => void;
   onMeetOnline: () => void;
+  onConnectCatalogue:(id:string)=>void;
+  jodohRequest:number;
   onEndDating: (id:string)=>void;
   onQualityTime: (id:string)=>void;
 }
@@ -112,6 +116,8 @@ export function HudOverlay(props: HudOverlayProps) {
   const [peopleSearch,setPeopleSearch]=useState('');
   const [singlesOnly,setSinglesOnly]=useState(false);
   const [peopleSub, setPeopleSub] = useState<'active' | 'family' | 'log' | 'online'>('active');
+
+  useEffect(()=>{if(props.jodohRequest>0)setPeopleSub('online');},[props.jodohRequest]);
 
   const normalizedTab: 'today' | 'people' | 'places' | 'yard' | 'home' | 'work' =
     activeTab === 'garden' || activeTab === 'pets'
@@ -397,7 +403,7 @@ export function HudOverlay(props: HudOverlayProps) {
                         <button type="button" onClick={() => setPeopleSub('family')} className={`cursor-pointer rounded px-2 py-0.5 text-[10px] font-bold ${peopleSub === 'family' ? 'bg-[#fffaf0] text-[#33271c]' : 'text-[#6e5a46]'}`}>
                           Keluarga ({life.family.length})
                         </button>
-                        <button type="button" onClick={() => setPeopleSub('online')} className={`cursor-pointer rounded px-2 py-0.5 text-[10px] font-bold ${peopleSub === 'online' ? 'bg-[#fffaf0] text-[#33271c]' : 'text-[#6e5a46]'}`}>📱 Kenalan Online</button>
+                        <button type="button" onClick={() => setPeopleSub('online')} className={`cursor-pointer rounded px-2 py-0.5 text-[10px] font-bold ${peopleSub === 'online' ? 'bg-[#fffaf0] text-[#33271c]' : 'text-[#6e5a46]'}`}>💗 Cari Jodoh</button>
                         <button type="button" onClick={() => setPeopleSub('log')} className={`cursor-pointer rounded px-2 py-0.5 text-[10px] font-bold ${peopleSub === 'log' ? 'bg-[#fffaf0] text-[#33271c]' : 'text-[#6e5a46]'}`}>
                           Diari ({life.spouses.length}/{maxSpouses})
                         </button>
@@ -475,35 +481,15 @@ export function HudOverlay(props: HudOverlayProps) {
                     )}
 
                     {peopleSub==='online'&&(
-                      <div className="flex flex-col gap-2">
-                        <div className="flex items-center justify-between rounded-xl bg-[#fdf0f4] px-3 py-2">
-                          <div><div className="font-extrabold text-[#733953]">Kenalan Online · Taman Life</div><div className="text-[10px] text-[#78634e]">Watak rekaan dalam permainan sahaja. Kenalan baru sentiasa tersedia. Setiap orang ada umur, pekerjaan dan personaliti sendiri.</div></div>
-                          <button type="button" disabled={life.age<18} onClick={props.onMeetOnline} className="rounded-lg bg-[#d46888] px-3 py-2 font-extrabold text-white disabled:opacity-40">{life.age<18?'18+':'Cari Kenalan Baru'}</button>
-                        </div>
-                        <div className="grid max-h-[220px] grid-cols-1 gap-1.5 overflow-auto sm:grid-cols-2">
-                        {life.neighbours.filter(n=>n.onlineOnly).map(n=>(
-                          <div key={n.id} className="rounded-xl border border-[#e4d3ba] bg-[#fff7ee] px-2 py-1.5">
-                            <div className="font-extrabold text-[#33271c]">{n.name} · {n.age}t {n.dating?'♥ Bercinta':''}</div>
-                            <div className="text-[10px] text-[#78634e]">{n.role} · {PERSONALITY_BM[n.personality]} · {n.bracket}</div>
-                            <div className="text-[10px] text-[#78634e]">Hubungan {n.relationship}% · Cinta {n.romance}%{(n.proposalRetryAge??0)>life.age?' · Perlukan ruang':''}</div>
-                            <div className="mt-1 flex flex-wrap gap-1">
-                              <MiniBtn label="Chat" onClick={()=>props.onNeighbourAction(n.id,'talk')} />
-                              <MiniBtn label="Bermesra" onClick={()=>props.onNeighbourAction(n.id,'flirt')} />
-                              {!n.dating&&<button type="button" disabled={n.relationship<100||!isPotentialMatch(life,n)} onClick={()=>props.onStartDating(n.id)} className="rounded-lg bg-[#d46888] px-2 py-1 text-[10px] font-bold text-white disabled:opacity-40">Bercinta</button>}
-                              {n.dating&&<button type="button" disabled={life.age<26||(n.proposalRetryAge??0)>life.age} onClick={()=>props.onPropose(n.id)} className="rounded-lg bg-[#3f7d65] px-2 py-1 text-[10px] font-bold text-white disabled:opacity-40">Lamar ({Math.round(getProposalChance(life,n.id)*100)}%)</button>}
-                              {n.dating&&<MiniBtn label="Berpisah baik" onClick={()=>props.onEndDating(n.id)}/>}
-                            </div>
-                          </div>
-                        ))}
-                        </div>
-                      </div>
+                      <MatchCatalogue key={props.jodohRequest} life={life} onConnect={props.onConnectCatalogue} onMeetOnline={props.onMeetOnline} onAction={props.onNeighbourAction} onDate={props.onStartDating} onPropose={props.onPropose} onBreakup={props.onEndDating}/>
                     )}
                     {peopleSub === 'family' && (
                       <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+                        {life.age>=18&&life.spouses.length<maxSpouses&&<button type="button" className="col-span-full rounded-xl bg-[#d46888] px-3 py-2 text-xs font-extrabold text-white" onClick={()=>setPeopleSub('online')}>💗 Cari Jodoh{life.exes.length?' Baru':''}</button>}
                         {life.spouses.map(sp=>(
                           <div key={sp.id} className="col-span-2 rounded-xl border-2 border-[#d46888] bg-[#fdf0f4] px-2 py-1.5">
-                            <div className="font-extrabold text-[#5a3542]">{life.gender==='guy'?'Isteri':'Suami'} · {sp.name} · {sp.age}t</div>
-                            <div className="text-[10px] text-[#78634e]">Tinggal bersama · {PERSONALITY_BM[sp.personality]} · {sp.affection}% kasih sayang · {sp.trust}% percaya</div>
+                            <div className="flex items-center gap-2"><PersonPortrait person={sp} size={44}/><div><div className="font-extrabold text-[#5a3542]">{life.gender==='guy'?'Isteri':'Suami'} · {sp.name} · {sp.age}t</div>
+                            <div className="text-[10px] text-[#78634e]">Tinggal bersama · {PERSONALITY_BM[sp.personality]} · {sp.affection}% kasih sayang · {sp.trust}% percaya</div></div></div>
                             <div className="mt-1 flex flex-wrap gap-1">
                               {sp.neighbourId&&<MiniBtn label="Jumpa pasangan" onClick={()=>props.onWalkTo('neighbour',sp.neighbourId!)} />}
                               <MiniBtn label="Luang Masa" accent onClick={()=>props.onQualityTime(sp.id)} />

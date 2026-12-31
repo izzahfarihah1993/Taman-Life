@@ -210,8 +210,8 @@ export function ProximityCardMenu(props: ProximityCardMenuProps) {
       {
         id: 'steal-nh',
         title: 'Cuba Mencuri Barang',
-        desc: 'Tindakan jenayah berisiko tinggi! Boleh ditangkap polis & masuk lokap.',
-        hint: 'Risiko Penjara',
+        desc: 'Ambil sesuatu tanpa pengetahuan pemilik.',
+        hint: 'Pilihan',
         danger: true,
         icon: ShieldAlert,
         iconColor: '#b53b3b',
@@ -289,12 +289,12 @@ export function ProximityCardMenu(props: ProximityCardMenuProps) {
     } else if (lm.id === 'gerai') {
       cards = [
         { id: 'eat-g', title: 'Roti Canai & Teh Tarik', desc: 'Lepak santai sambil mendengar cerita jiran.', hint: 'RM 12 · +8 Ceria', icon: Utensils, iconColor: '#c45b4e', disabled: life.stats.money < 12, onClick: () => props.onLandmarkAction(lm.name, 'eat') },
-        { id: 'steal-g', title: 'Curi Tabung Kaunter', desc: 'Awas: polis meronda berhampiran!', hint: 'Risiko Lokap', danger: true, icon: ShieldAlert, iconColor: '#b53b3b', onClick: () => props.onSteal(lm.name) },
+        { id: 'steal-g', title: 'Curi Tabung Kaunter', desc: 'Ambil wang dari tabung kaunter.', hint: 'Pilihan', danger: true, icon: ShieldAlert, iconColor: '#b53b3b', onClick: () => props.onSteal(lm.name) },
       ];
     } else if (lm.id === 'shoplot') {
       cards = [
         { id: 'buy', title: 'Beli Barang & Snek', desc: 'Isi keperluan harian di kedai runcit.', hint: 'RM 95 · +6 Ceria', icon: Gift, iconColor: '#4d7ca8', disabled: life.stats.money < 95, onClick: () => props.onLandmarkAction(lm.name, 'buy_gift') },
-        { id: 'steal-shop', title: 'Mencuri di Kedai (Pencuri!)', desc: 'Duit segera, tetapi boleh kena tangkap & bicara mahkamah!', hint: 'Risiko Penjara', danger: true, icon: ShieldAlert, iconColor: '#b53b3b', onClick: () => props.onSteal(lm.name) },
+        { id: 'steal-shop', title: 'Mencuri di Kedai (Pencuri!)', desc: 'Ambil barang dari kedai tanpa membayar.', hint: 'Pilihan', danger: true, icon: ShieldAlert, iconColor: '#b53b3b', onClick: () => props.onSteal(lm.name) },
       ];
     } else if (lm.id === 'masjid') {
       cards = [
@@ -327,7 +327,7 @@ export function ProximityCardMenu(props: ProximityCardMenuProps) {
         {
           id: 'lawyer-case',
           title: isLawyer ? 'Urus Kes Tahanan!' : 'Tugas Peguam Sahaja',
-          desc: isLawyer ? 'Bela pencuri dalam lokap secara adil atau aniaya (risiko dendam maut!).' : 'Capai ijazah Undang-Undang untuk jadi Peguam Bela.',
+          desc: isLawyer ? 'Pilih cara mengendalikan kes anak guam.' : 'Capai ijazah Undang-Undang untuk jadi Peguam Bela.',
           hint: isLawyer ? 'Buka Kes' : 'Perlu Kerja Peguam',
           accent: isLawyer,
           disabled: !isLawyer,

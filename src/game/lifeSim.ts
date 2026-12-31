@@ -678,8 +678,8 @@ export function openLawyerCaseEvent(state: LifeState): { ok: boolean; message: s
       {
         id: 'sabotage',
         label: 'Aniaya Tertuduh (Terima Rasuah!)',
-        detail: 'Sembunyikan bukti demi wang gelap. AWAS: dendam boleh mengancam nyawa anda!',
-        hint: `+RM ${pc.bribeOffer.toLocaleString()} · -24 Rep · BAHAYA MAUT`,
+        detail: 'Sembunyikan bukti dan terima tawaran wang gelap.',
+        hint: `+RM ${pc.bribeOffer.toLocaleString()} · -24 Rep`,
         effect: {
           action: 'lawyer_sabotage',
           money: pc.bribeOffer,
@@ -688,7 +688,7 @@ export function openLawyerCaseEvent(state: LifeState): { ok: boolean; message: s
           happiness: -6,
           logText: `Menganiaya anak guam ${pc.name} demi wang rasuah! Suatu dendam hitam mula menyala...`,
           logTone: 'bad',
-          toast: 'Wang gelap diterima… awas bahaya!',
+          toast: 'Wang gelap diterima.',
         },
       },
     ],
@@ -715,7 +715,7 @@ export function buildEventForAge(state: LifeState, rng: Rng): ActiveEvent | null
           id: 'accept-fate',
           label: 'Cuba Menjelaskan…',
           detail: 'Sudah terlambat untuk menebus pengkhianatan masa lalu.',
-          hint: 'Tamat Riwayat (Dibunuh)',
+          hint: 'Cuba menjelaskan keadaan',
           effect: {
             action: 'revenge_kill',
             logText: 'Riwayat berakhir tragis akibat dendam anak guam yang pernah dianiaya.',
@@ -1081,8 +1081,8 @@ export function buildEventForAge(state: LifeState, rng: Rng): ActiveEvent | null
         {
           id: 'cheat-secret',
           label: `Rahsiakan Hubungan dengan ${admirer}`,
-          detail: 'Ulang lagi bakal melabel anda sebagai Kaki Curang (Serial Cheater)!',
-          hint: '-14 Rep · +18 Stres · Risiko Besar',
+          detail: 'Teruskan perbualan secara rahsia.',
+          hint: '-14 Rep · +18 Stres',
           effect: {
             action: 'start_affair',
             happiness: 4,
@@ -1796,7 +1796,7 @@ export function attemptSteal(
   state.stats.money += loot;
   state.stats.reputation = clamp(state.stats.reputation - 8);
   state.stats.stress = clamp(state.stats.stress + 12);
-  const msg = `Berjaya curi RM ${loot} di ${sourceLabel}! (Awas polis!)`;
+  const msg = `Berjaya curi RM ${loot} di ${sourceLabel}!`;
   state.lastToast = msg;
   addLog(state, `Mencuri RM ${loot} secara senyap di ${sourceLabel}.`, 'warn');
   return { ok: true, caught: false, message: msg };
@@ -2183,6 +2183,7 @@ export function divorceSpouse(state: LifeState, spouseId: string, reason: string
   const former = state.neighbours.find((n) => n.id === sp.neighbourId || n.name === sp.name);
   if (former) { former.isSingle = true; former.romance = 0; former.dating = false; former.isLdr=false; former.proposalRetryAge=state.age+2; }
   const kids = state.children.filter((c) => c.motherOrFatherName === sp.name).length;
+  if(former&&(former.id.startsWith('jodoh-')||former.id.startsWith('online-'))&&kids===0)former.onlineOnly=true;
   state.exes.unshift({
     id: sp.id,
     name: sp.name,

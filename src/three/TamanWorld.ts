@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { sound } from '../game/audio';
+import {createAirplane,positionFlyover} from './airplane';
 import {childCaregiver,childMobility,homePoint,neighbourHome,playerHome,spouseHome} from '../game/household';
 import {route,nearestOpen,type Point,type Rect} from './navigation';
 import { RIDES } from '../game/content';
@@ -208,6 +209,7 @@ export class TamanWorld {
   private clouds: THREE.Group[] = [];
 
   private busMesh: THREE.Group | null = null;
+  private airplane:THREE.Group|null=null;
   private busX = -24;
   private busPauseTimer = 0;
 
@@ -469,6 +471,7 @@ export class TamanWorld {
     bus.rotation.y = Math.PI / 2;
     this.worldGroup.add(bus);
     this.busMesh = bus;
+    this.airplane=createAirplane();this.scene.add(this.airplane);
     const addTraffic=(root:THREE.Group,points:Point[],distance:number,speed:number)=>{
       this.worldGroup.add(root);this.traffic.push({root,points,distance,speed});
     };
@@ -1434,6 +1437,8 @@ export class TamanWorld {
       this.updateNpcs(dt, elapsed);
     }
     this.updateCamera(dt);
+    this.camera.updateMatrixWorld();
+    if(this.airplane)positionFlyover(this.airplane,this.camera,elapsed,!this.interiorGroup.visible&&this.phase!=='paused');
 
     this.renderer.render(this.scene, this.camera);
 
