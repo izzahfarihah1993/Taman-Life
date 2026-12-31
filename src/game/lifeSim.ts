@@ -459,6 +459,24 @@ export function exitInterior(state: LifeState): void {
   state.lastToast = 'Keluar semula ke Taman Harmoni';
 }
 
+// The player begins at age seven. Family savings arrive at ages 9, 11, 13, 15 and 17.
+// A skipped year (boarding school) still earns each eligible payment just once.
+export function awardChildAllowance(state:LifeState,fromAge:number,toAge:number):number{
+  if(!state.family.some(f=>f.alive&&(f.relation==='mother'||f.relation==='father')))return 0;
+  let total=0;
+  for(const age of [9,11,13,15,17]){
+    const key=`child-allowance-${age}`;
+    if(age<=fromAge||age>toAge||state.seenEvents.includes(key))continue;
+    state.seenEvents.push(key);total+=BRACKET_INFO[state.bracket].childAllowance;
+  }
+  if(total>0){
+    state.stats.money+=total;
+    const message=`Duit simpanan daripada keluarga: +RM ${total.toLocaleString()}!`;
+    state.lastToast=message;addLog(state,message,'good');
+  }
+  return total;
+}
+
 export function applyAsramaFastTrack(state: LifeState): void {
   state.schoolType = 'asrama';
   state.schoolLabel = 'Sekolah Berasrama Penuh (Laluan Pantas)';
@@ -481,7 +499,7 @@ export function applyAsramaFastTrack(state: LifeState): void {
   state.stats.smarts = clamp(state.stats.smarts + 22);
   state.stats.happiness = clamp(state.stats.happiness + 6);
   state.stats.reputation = clamp(state.stats.reputation + 14);
-  state.stats.money += yearsJumped * Math.round(BRACKET_INFO[state.bracket].allowance * 0.4);
+  awardChildAllowance(state,17-yearsJumped,17);
   state.stage = 'teen';
   addLog(
     state,
@@ -2396,7 +2414,7 @@ export function advanceOneYear(state: LifeState, rng: Rng = Math.random): void {
   }
   // Economy & education
   if(state.age<=17){
-    if(state.age>=4&&state.family.some(f=>f.alive&&(f.relation==='father'||f.relation==='mother')))state.stats.money+=bracket.allowance;
+    awardChildAllowance(state,state.age-1,state.age);
   }else if(state.uniYearsLeft>0){
     const course=UNI_COURSES.find(c=>c.id===state.uniCourseId);
     if(course){
@@ -2436,7 +2454,7 @@ export function advanceOneYear(state: LifeState, rng: Rng = Math.random): void {
       if (job.id === 'lawyer') ensurePrisonerCase(state, rng);
     }
   } else if (state.age >= 18) {
-    if(state.age<=25&&state.family.some(f=>f.alive&&(f.relation==='father'||f.relation==='mother')))state.stats.money += Math.round(bracket.allowance * 0.4);
+    if(state.age<=25&&state.family.some(f=>f.alive&&(f.relation==='father'||f.relation==='mother')))state.stats.money += bracket.youngAdultSupport;
   }
 
   state.stage = getStageForAge(state.age, state.uniYearsLeft);

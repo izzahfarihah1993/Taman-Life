@@ -54,3 +54,8 @@ The version includes a static-assets Wrangler configuration for the existing Wor
 - Mobile menus and event dialogs are scrollable within the viewport, navigation wraps on narrow phones, and buttons have larger touch targets. Portrait and landscape are supported; desktop remains the same concept.
 - Whimsical original wooden plucks, soft bell partials, gentle bubble pitch glides and a tiny room echo differentiate chatting, birthday, pet and money cues. Quiet master volume and rate-limiting remain. No external music/assets.
 - Existing family, economy, matchmaking, cemetery and neighbourhood mechanics retained. Main/live unaffected.
+
+## V2.5.1 childhood savings balance
+- Family savings are granted once every two years while growing up: ages 9, 11, 13, 15 and 17. Each payment is B40 RM10,000; M40 RM25,000; T20 RM35,000; T1 RM50,000. Starting balances, age-18 gifts, existing smaller young-adult support, work pay, tuition and everything else stay unchanged. A living parent must be present.
+- Boarding-school fast-track grants eligible skipped payments exactly once; there are no large childhood grants after adulthood. Each receipt is logged as a family savings contribution without revealing other brackets to the player.
+- Fictional game amounts, not real household income. Main/live still unchanged.

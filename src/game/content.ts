@@ -39,7 +39,8 @@ export const BRACKET_INFO: Record<
     startMoney: number;
     startHouse: 0 | 1 | 2 | 3 | 4;
     startCar: 0 | 1 | 2 | 3 | 4;
-    allowance: number;
+    childAllowance: number; // one payment every two in-game years, from age 9 to 17
+    youngAdultSupport: number; // existing occasional family support, not childhood grants
     tuitionSupport: number;
     tutoringPerYear: number;
     adulthoodGift: number;
@@ -52,7 +53,8 @@ export const BRACKET_INFO: Record<
     startMoney: 260,
     startHouse: 0,
     startCar: 0, // Tiada kereta! Kena usaha & beli
-    allowance: 220,
+    childAllowance: 10000,
+    youngAdultSupport: 88,
     tuitionSupport: 0, tutoringPerYear: 0, adulthoodGift: 0, motorGift: false,
   },
   M40: {
@@ -61,7 +63,8 @@ export const BRACKET_INFO: Record<
     startMoney: 1400,
     startHouse: 1,
     startCar: 1, // Kereta kecil kompak
-    allowance: 750,
+    childAllowance: 25000,
+    youngAdultSupport: 300,
     tuitionSupport: 0.4, tutoringPerYear: 1, adulthoodGift: 1000, motorGift: false,
   },
   T20: {
@@ -70,7 +73,8 @@ export const BRACKET_INFO: Record<
     startMoney: 6800,
     startHouse: 2,
     startCar: 3, // Mercedes Kelas-E
-    allowance: 3000,
+    childAllowance: 35000,
+    youngAdultSupport: 1200,
     tuitionSupport: 1, tutoringPerYear: 3, adulthoodGift: 7000, motorGift: true,
   },
   T1: {
@@ -79,7 +83,8 @@ export const BRACKET_INFO: Record<
     startMoney: 24000,
     startHouse: 3,
     startCar: 4, // Mercedes Kelas-S
-    allowance: 6500,
+    childAllowance: 50000,
+    youngAdultSupport: 2600,
     tuitionSupport: 1, tutoringPerYear: 5, adulthoodGift: 18000, motorGift: true,
   },
 };
