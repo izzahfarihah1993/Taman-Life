@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import {
+  BRACKET_INFO,
   CARS,
   CROPS,
   EDUCATION_LABEL_BM,
@@ -33,7 +34,7 @@ import {
   STAGE_LABEL_BM,
   UNI_COURSES,
 } from '../game/content';
-import { getChapterForAge, getMaxSpouses } from '../game/lifeSim';
+import { getChapterForAge, getMaxSpouses, partTimeRequirement,partTimeNetPay,tuitionFunding,projectedSalary } from '../game/lifeSim';
 import { BUS_DESTINATIONS, LANDMARK_LIST, type LandmarkId } from '../game/worldData';
 import type {
   CarTier,
@@ -105,6 +106,7 @@ interface HudOverlayProps {
 export function HudOverlay(props: HudOverlayProps) {
   const { life, timeSpeed, muted, nearby, menuOpen, activeTab, dockOpen } = props;
   const [selectedCrop, setSelectedCrop] = useState<CropId>('kangkung');
+  const [workSub,setWorkSub]=useState<'part'|'career'>('part');
   const [peopleSub, setPeopleSub] = useState<'active' | 'family' | 'log' | 'online'>('active');
 
   const normalizedTab: 'today' | 'people' | 'places' | 'yard' | 'home' | 'work' =
@@ -362,6 +364,7 @@ export function HudOverlay(props: HudOverlayProps) {
                       </div>
                       <div className="text-[10.5px] font-medium text-[#6e5a46]">
                         {life.age < 4 ? 'Dijaga Ibu & Ayah · Tekan +1 Thn untuk membesar' : life.age < 7 ? 'Masa bermain & belajar dengan keluarga' : life.schoolLabel}{life.spmGrade ? ` · SPM: ${life.spmGrade}` : ''}
+                        <div>{life.bracket==='B40'?'B40 · bina kejayaan dengan usaha, kerja sambilan dan biasiswa merit':`${life.bracket} · bantuan yuran keluarga ${BRACKET_INFO[life.bracket].tuitionSupport*100}% · sokongan tuisyen +${BRACKET_INFO[life.bracket].tutoringPerYear} SPM/tahun`}</div>
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5">
@@ -603,7 +606,7 @@ export function HudOverlay(props: HudOverlayProps) {
                     <div className="flex items-center justify-between gap-2 rounded-xl border border-[#e4d3ba] bg-[#f7efe0] px-3 py-2">
                       <div className="min-w-0">
                         <div className="truncate font-extrabold text-[#33271c]">{CARS[life.carTier].name} · {RIDES.find((r) => r.id === life.ride)?.name}</div>
-                        <div className="text-[10px] text-[#6e5a46]">{life.carTier === 0 ? 'B40: belum ada kereta!' : 'Beli / naik taraf Mercedes'}</div>
+                        <div className="text-[10px] text-[#6e5a46]">{life.carTier === 0 ? 'Belum ada kereta' : 'Kereta keluarga'} · {life.ownsMotor?'Ada motosikal':'Tiada motosikal'}</div>
                       </div>
                       <MiniBtn label={isNear('car', 'car') ? 'Buka' : 'Pergi'} accent={isNear('car', 'car')} onClick={() => isNear('car', 'car') ? props.onOpenNearbyMenu() : props.onWalkTo('car', 'car')} />
                     </div>
@@ -611,39 +614,43 @@ export function HudOverlay(props: HudOverlayProps) {
                 )}
 
                 {normalizedTab === 'work' && (
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    {life.uniYearsLeft > 0 ? (
-                      <>
-                        <span className="font-extrabold text-[#33271c]">{currentCourse?.name} ({life.uniYearsLeft} thn lagi)</span>
-                        <div className="flex gap-1">
-                          {PART_TIME_JOBS.map((pt) => (
-                            <button key={pt.id} type="button" onClick={() => props.onSelectPartTime(life.partTimeJobId === pt.id ? null : pt.id)} className={`cursor-pointer rounded-lg border px-2 py-1 text-[10px] font-bold ${life.partTimeJobId === pt.id ? 'border-[#3b8562] bg-[#3b8562] text-white' : 'border-[#e4d3ba] bg-[#f7efe0]'}`}>
-                              {pt.name}
-                            </button>
-                          ))}
-                        </div>
-                      </>
-                    ) : life.age < 17 ? (
-                      <div className="flex w-full items-center justify-between gap-2">
-                        <span className="text-[11px] font-medium text-[#5c4938]">
-                          Belajar rajin di <strong>Sekolah</strong> & <strong>Library</strong> (SPM: <strong>{Math.round(life.spmPoints)}</strong>) — umur 17 penentuan Uni!
-                        </span>
-                        <div className="flex gap-1">
-                          <MiniBtn label="Ke Sekolah" accent onClick={() => props.onWalkTo('landmark', 'school')} />
-                          <MiniBtn label="Ke Library" onClick={() => props.onWalkTo('landmark', 'library')} />
-                        </div>
+                  <div className="flex flex-col gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex gap-1">
+                        <button type="button" onClick={()=>setWorkSub('part')} className={`rounded-xl px-3 py-1.5 font-extrabold ${workSub==='part'?'bg-[#3d3126] text-white':'bg-[#efe3cf]'}`}>Kerja Sambilan</button>
+                        <button type="button" onClick={()=>setWorkSub('career')} className={`rounded-xl px-3 py-1.5 font-extrabold ${workSub==='career'?'bg-[#3d3126] text-white':'bg-[#efe3cf]'}`}>Pelajaran & Kerjaya</button>
                       </div>
+                      {life.partTimeJobId&&<span className="rounded-lg bg-[#e3f5e4] px-2 py-1 text-[#2f7a56] font-bold">Aktif: {PART_TIME_JOBS.find(p=>p.id===life.partTimeJobId)?.name}</span>}
+                    </div>
+                    {currentCourse&&life.uniYearsLeft>0&&<div className="rounded-lg bg-[#f6ebd6] px-2 py-1 text-[10px]"><strong>{currentCourse.name} · {life.uniYearsLeft} thn lagi</strong> · Yuran RM{currentCourse.tuitionPerYear.toLocaleString()}/thn · Keluarga RM{tuitionFunding(life,currentCourse).paidByFamily.toLocaleString()} · Biasiswa RM{tuitionFunding(life,currentCourse).scholarship.toLocaleString()} · Bahagian sendiri RM{tuitionFunding(life,currentCourse).ownFee.toLocaleString()}</div>}
+                    {life.educationDebt>0&&<div className="rounded-lg bg-[#fff2db] px-2 py-1 text-[#916b39] font-bold">Baki pinjaman pendidikan: RM {life.educationDebt.toLocaleString()}</div>}
+                    {workSub==='part' ? <>
+                      <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] text-[#78634e]"><span>Gaji permainan dianggarkan sebulan; dibayar bila umur naik setahun. Kerja sambilan bermula 16+.</span>
+                        <button type="button" disabled={life.age<18||(!life.ownsMotor&&life.stats.money<4200)||life.ride==='motor'} onClick={()=>props.onBuyRide('motor')} className="rounded-lg bg-[#dceaf3] px-2 py-1 font-bold disabled:opacity-40">{life.ownsMotor?'Guna Motosikal':'Beli Motor · RM4,200'}</button>
+                      </div>
+                      <div className="grid max-h-[220px] grid-cols-2 gap-1.5 overflow-auto sm:grid-cols-3 lg:grid-cols-5">
+                        {PART_TIME_JOBS.map(pt=>{
+                          const lock=partTimeRequirement(life,pt),active=life.partTimeJobId===pt.id,net=partTimeNetPay(pt);
+                          return <button key={pt.id} type="button" disabled={!!lock&&!active} onClick={()=>props.onSelectPartTime(active?null:pt.id)} title={lock??pt.description} className={`rounded-xl border text-left px-2 py-2 ${active?'border-[#4b9659] bg-[#e3f5e4]':lock?'border-[#e4d3ba] bg-[#f7efe0] opacity-65':'border-[#e4d3ba] bg-[#fff7ec] hover:bg-[#fae9d5]'}`}>
+                            <div className="font-extrabold text-[11px] text-[#33271c]">{pt.name}</div>
+                            <div className="text-[11px] font-extrabold text-[#287453]">RM {Math.round(net/12).toLocaleString()}/bln bersih</div>
+                            <div className="text-[10px] font-bold text-[#78634e]">RM {net.toLocaleString()}/tahun</div>
+                            {pt.expensesPerYear&&<div className="text-[9px] text-[#78634e]">Kasar RM{pt.payPerYear.toLocaleString()} · Kos RM{pt.expensesPerYear.toLocaleString()}</div>}
+                            <div className={`text-[9px] leading-tight ${lock?'text-[#a94a43] font-bold':'text-[#78634e]'}`}>{active?'Aktif · tekan untuk berhenti':lock??pt.description}</div>
+                            <div className="text-[9px] text-[#78634e]">Stres +{pt.energyCost}/tahun</div>
+                          </button>
+                        })}
+                      </div>
+                    </> : life.uniYearsLeft>0 ? <span className="text-[#78634e]">Tamatkan pengajian untuk memulakan kerjaya sepenuh masa. Kerja sambilan masih tersedia.</span> : life.age<17 ? (
+                      <div className="flex items-center justify-between gap-2"><span>Belajar di Sekolah dan Library (SPM: <strong>{Math.round(life.spmPoints)}</strong>) · umur 17 penentuan Uni!</span><MiniBtn label="Ke Sekolah" accent onClick={()=>props.onWalkTo('landmark','school')}/><MiniBtn label="Ke Library" onClick={()=>props.onWalkTo('landmark','library')}/></div>
                     ) : (
-                      <div className="grid w-full grid-cols-3 gap-1 sm:grid-cols-6">
-                        {JOBS.slice(0, 12).map((job) => {
-                          const unlocked = EDUCATION_RANK[life.educationLevel] >= EDUCATION_RANK[job.minEducation];
-                          const active = currentJob?.id === job.id;
-                          return (
-                            <button key={job.id} type="button" disabled={!unlocked || active} onClick={() => props.onSelectJob(job.id)} className={`flex cursor-pointer flex-col rounded-lg border px-2 py-1 text-left ${active ? 'border-[#4b9659] bg-[#e3f5e4]' : unlocked ? 'border-[#e4d3ba] bg-[#f7efe0]' : 'cursor-not-allowed border-[#e4d3ba]/40 opacity-45'}`}>
-                              <span className="truncate text-[9.5px] font-extrabold">{job.title.replace(' (Mahkamah)', '')}</span>
-                              <span className="text-[8.5px] text-[#6e5a46] tabular-nums">{active ? 'Aktif' : unlocked ? `RM${(job.salaryPerYear / 1000).toFixed(0)}k` : EDUCATION_LABEL_BM[job.minEducation]}</span>
-                            </button>
-                          );
+                      <div className="grid max-h-[200px] grid-cols-3 gap-1 overflow-auto sm:grid-cols-6">
+                        {JOBS.map(job=>{
+                          const unlocked=EDUCATION_RANK[life.educationLevel]>=EDUCATION_RANK[job.minEducation],active=currentJob?.id===job.id;
+                          const pay=projectedSalary(life,job);
+                          return <button key={job.id} type="button" disabled={!unlocked||active} onClick={()=>props.onSelectJob(job.id)} className={`flex flex-col rounded-lg border px-2 py-1 text-left ${active?'border-[#4b9659] bg-[#e3f5e4]':unlocked?'border-[#e4d3ba] bg-[#f7efe0]':'opacity-45 border-[#e4d3ba]/40'}`}>
+                            <span className="text-[10px] font-extrabold">{job.title}</span><span className="text-[10px] font-bold text-[#287453]">RM{Math.round(pay/12).toLocaleString()}/bln</span><span className="text-[9px] text-[#78634e]">RM{pay.toLocaleString()}/tahun · {active?'Aktif':unlocked?'Layak':EDUCATION_LABEL_BM[job.minEducation]}</span>
+                          </button>;
                         })}
                       </div>
                     )}

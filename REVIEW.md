@@ -16,3 +16,9 @@ Use the repository's existing Bun lockfile with Bun if available; alternatively 
  
 ## Cloudflare
 The version includes a static-assets Wrangler configuration for the existing Worker name `taman-life`. Review the branch and existing Worker settings/build configuration before merging or deploying. `dist` is the build output. No worker database, paid binding, external AI key or paid plan is needed for this game. If configuring Workers Builds, use the existing source branch and build command, and verify the Worker names match and the deployment target is correct. Do not overwrite production until review is approved. Use Cloudflare's preview deployment option rather than creating a new domain.
+
+## V2.1 economy play-test update
+- Ten part-time jobs show estimated net monthly and yearly pay, gross and annual running costs where relevant, stress and reasons for locked jobs. Work is available from 16/18 depending on the role; income pays once on the next year advance and is available during studies or adult life.
+- A real simulated kapcai costs RM4,200 and requires age 18. A bicycle, electric scooter or family car doesn't qualify for food delivery. Motor ownership survives switching transport. Rider net RM650/month, RM7,800/year after RM1,800 annual running costs.
+- B40 starts with no motor or tuition support but can start with no-vehicle jobs, study, earn and buy a motor; merit-based B40 scholarship covers up to 100% of tuition. Family tuition support: M40 40%, T20/T1 100%. T20 and T1 receive a motorcycle and a cash gift at age 18 plus tutoring/allowance advantages. Unfunded college tuition is tracked as education debt rather than disappearing.
+- All pay, fees, help and income are fictional game values.

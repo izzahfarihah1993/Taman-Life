@@ -751,7 +751,7 @@ export class TamanWorld {
       this.currentRide = state.ride;
       this.rideSpeedMult = RIDES.find((r) => r.id === state.ride)?.speedMult ?? 1.0;
       applyRideVisual(this.playerRig.rideGroup, state.ride);
-      this.playerRig.body.position.y = state.ride === 'bike' ? 0.26 : state.ride === 'scooter' ? 0.16 : 0;
+      this.playerRig.body.position.y = state.ride === 'motor' ? .38 : state.ride === 'bike' ? 0.26 : state.ride === 'scooter' ? 0.16 : 0;
     }
 
     const ageKey=(age:number)=>age<1?'baby':age<4?'stroller':age<7?'small':age<13?'child':age<18?'teen':age>=65?'senior':'adult';
@@ -1131,7 +1131,7 @@ export class TamanWorld {
     this.playerRig.rightFoot.position.z = 0.04 - stride * 0.18;
     this.playerRig.leftArm.rotation.x = -stride * 0.4;
     this.playerRig.rightArm.rotation.x = stride * 0.4;
-    const rideLift = this.currentRide === 'bike' ? 0.26 : this.currentRide === 'scooter' ? 0.16 : 0;
+    const rideLift = this.currentRide === 'motor' ? .38 : this.currentRide === 'bike' ? 0.26 : this.currentRide === 'scooter' ? 0.16 : 0;
     this.playerRig.body.position.y = rideLift + (moving && this.currentRide === 'none' ? Math.abs(stride) * 0.09 : Math.sin(this.clock.elapsedTime * 2.4) * 0.02);
 
     if (this.plumbob) {

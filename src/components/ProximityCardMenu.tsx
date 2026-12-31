@@ -250,6 +250,7 @@ export function ProximityCardMenu(props: ProximityCardMenuProps) {
     const nextCar = CARS.find((c) => c.tier === life.carTier + 1);
     const bike = RIDES.find((r) => r.id === 'bike')!;
     const scooter = RIDES.find((r) => r.id === 'scooter')!;
+    const motor=RIDES.find(r=>r.id==='motor')!;
     headerTitle = CARS[life.carTier].name;
     headerSub = life.carTier === 0 ? 'Belum ada kereta — usaha beli kereta pertama!' : 'Di garaj rumah anda';
     headerColor = '#466a8f';
@@ -260,6 +261,8 @@ export function ProximityCardMenu(props: ProximityCardMenuProps) {
         : { id: 'max-c', title: 'Mercedes Kelas-S!', desc: 'Garaj paling mewah di taman.', hint: 'Maksimum', disabled: true, icon: Car, iconColor: '#2f7a56', onClick: () => {} },
       { id: 'bike', title: life.ride === 'bike' ? 'Basikal Aktif' : 'Beli Basikal', desc: 'Kayuh laju 1.6× ke sekolah.', hint: life.ride === 'bike' ? 'Aktif' : `RM ${bike.cost}`, disabled: life.ride === 'bike' || life.stats.money < bike.cost, icon: Zap, iconColor: '#3e9278', onClick: () => props.onBuyRide('bike') },
       { id: 'scooter', title: life.ride === 'scooter' ? 'Skuter Aktif' : 'Beli Skuter', desc: 'Pantas 2.15× sekitar taman.', hint: life.ride === 'scooter' ? 'Aktif' : `RM ${scooter.cost.toLocaleString()}`, disabled: life.ride === 'scooter' || life.stats.money < scooter.cost, icon: Zap, iconColor: '#e07a52', onClick: () => props.onBuyRide('scooter') },
+      { id:'motor', title:life.ride==='motor'?'Motosikal Aktif':life.ownsMotor?'Guna Motosikal':'Beli Motosikal', desc:life.ownsMotor?'Motosikal milik anda.':'Diperlukan untuk kerja rider; umur 18+.', hint:life.ownsMotor?'Sudah dimiliki':`RM ${motor.cost.toLocaleString()}`, disabled:life.age<18||life.ride==='motor'||(!life.ownsMotor&&life.stats.money<motor.cost), icon:Zap,iconColor:'#466d91',onClick:()=>props.onBuyRide('motor') },
+
     ];
   } else {
     // Landmark interactions!

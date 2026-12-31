@@ -21,7 +21,7 @@ export type LifeStage =
 
 export type HouseTier = 0 | 1 | 2 | 3 | 4;
 export type CarTier = 0 | 1 | 2 | 3 | 4; // 0 = Tiada Kereta (B40 start)
-export type RideType = 'none' | 'bike' | 'scooter';
+export type RideType = 'none' | 'bike' | 'scooter' | 'motor';
 
 export type PetSpecies = 'cat' | 'dog';
 export type FarmSpecies = 'cow' | 'goat';
@@ -200,6 +200,11 @@ export interface PartTimeJob {
   id: string;
   name: string;
   payPerYear: number;
+  expensesPerYear?: number;
+  minAge: number;
+  requiresMotor?: boolean;
+  minSpm?: number;
+  minSmarts?: number;
   energyCost: number;
   happinessDelta: number;
   description: string;
@@ -372,6 +377,8 @@ export interface LifeState {
   houseTier: HouseTier;
   carTier: CarTier;
   ride: RideType;
+  ownsMotor: boolean;
+  educationDebt: number;
   garden: GardenPlot[];
   harvestsCount: number;
   family: FamilyMember[];

@@ -200,7 +200,7 @@ export function createCutePerson(opts: {
   root.add(rideGroup);
   if (opts.ride && opts.ride !== 'none') {
     applyRideVisual(rideGroup, opts.ride);
-    body.position.y = opts.ride === 'bike' ? 0.26 : 0.16;
+    body.position.y = opts.ride === 'motor' ? .38 : opts.ride === 'bike' ? 0.26 : 0.16;
   }
 
   return { root, body, leftFoot, rightFoot, leftArm, rightArm, rideGroup };
@@ -213,7 +213,7 @@ export function applyRideVisual(rideGroup: THREE.Group, ride: RideType): void {
   if (ride === 'none') return;
 
   const metalMat = new THREE.MeshStandardMaterial({
-    color: ride === 'bike' ? '#2e8a70' : '#df7249',
+    color: ride === 'motor' ? '#466d91' : ride === 'bike' ? '#2e8a70' : '#df7249',
     roughness: 0.28,
     metalness: 0.55,
   });
@@ -251,6 +251,14 @@ export function applyRideVisual(rideGroup: THREE.Group, ride: RideType): void {
     bar.rotation.z = Math.PI / 2;
     bar.position.set(0, 0.92, 0.4);
     rideGroup.add(bar);
+  } else if (ride==='motor') {
+    const wheelGeo=new THREE.CylinderGeometry(.27,.27,.14,16);
+    for(const z of [-.6,.65]){const wheel=new THREE.Mesh(wheelGeo,tireMat);wheel.rotation.z=Math.PI/2;wheel.position.set(0,.27,z);rideGroup.add(wheel);}
+    const part=(w:number,h:number,d:number,x:number,y:number,z:number,mat:THREE.Material)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=true;rideGroup.add(m);return m;};
+    part(.32,.26,1.04,0,.44,0,metalMat);part(.32,.15,.62,0,.69,-.2,tireMat);
+    part(.36,.42,.32,0,.75,.45,metalMat);part(.62,.07,.08,0,1,.43,chromeMat);
+    part(.18,.11,.04,0,.88,.64,new THREE.MeshStandardMaterial({color:'#fff0c9',emissive:'#ffe39d',emissiveIntensity:.3}));
+    part(.25,.1,.32,0,.54,-.68,new THREE.MeshStandardMaterial({color:'#bb655b'}));
   } else {
     // Electric scooter!
     const wheelGeo = new THREE.CylinderGeometry(0.16, 0.16, 0.1, 14);

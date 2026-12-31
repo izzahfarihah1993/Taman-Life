@@ -40,6 +40,10 @@ export const BRACKET_INFO: Record<
     startHouse: 0 | 1 | 2 | 3 | 4;
     startCar: 0 | 1 | 2 | 3 | 4;
     allowance: number;
+    tuitionSupport: number;
+    tutoringPerYear: number;
+    adulthoodGift: number;
+    motorGift: boolean;
   }
 > = {
   B40: {
@@ -49,6 +53,7 @@ export const BRACKET_INFO: Record<
     startHouse: 0,
     startCar: 0, // Tiada kereta! Kena usaha & beli
     allowance: 220,
+    tuitionSupport: 0, tutoringPerYear: 0, adulthoodGift: 0, motorGift: false,
   },
   M40: {
     label: 'M40',
@@ -57,6 +62,7 @@ export const BRACKET_INFO: Record<
     startHouse: 1,
     startCar: 1, // Kereta kecil kompak
     allowance: 750,
+    tuitionSupport: 0.4, tutoringPerYear: 1, adulthoodGift: 1000, motorGift: false,
   },
   T20: {
     label: 'T20',
@@ -64,7 +70,8 @@ export const BRACKET_INFO: Record<
     startMoney: 6800,
     startHouse: 2,
     startCar: 3, // Mercedes Kelas-E
-    allowance: 2100,
+    allowance: 3000,
+    tuitionSupport: 1, tutoringPerYear: 3, adulthoodGift: 7000, motorGift: true,
   },
   T1: {
     label: 'T1',
@@ -72,7 +79,8 @@ export const BRACKET_INFO: Record<
     startMoney: 24000,
     startHouse: 3,
     startCar: 4, // Mercedes Kelas-S
-    allowance: 5200,
+    allowance: 6500,
+    tuitionSupport: 1, tutoringPerYear: 5, adulthoodGift: 18000, motorGift: true,
   },
 };
 
@@ -206,9 +214,10 @@ export const RIDES: RideDef[] = [
     name: 'Skuter Sekolah',
     cost: 2200,
     speedMult: 2.15,
-    description: 'Skuter elektrik pantas merentasi seluruh taman.',
+    description: 'Skuter elektrik pantas merentasi seluruh taman. Bukan motosikal penghantaran.',
     color: '#e07a52',
   },
+  {id:'motor', name:'Motosikal Kapcai', cost:4200, speedMult:2.45, description:'Motosikal sendiri untuk ulang-alik dan kerja penghantar makanan (18+).', color:'#466d91'},
 ];
 
 export const CROPS: CropDef[] = [
@@ -333,30 +342,16 @@ export const UNI_COURSES: UniCourse[] = [
 ];
 
 export const PART_TIME_JOBS: PartTimeJob[] = [
-  {
-    id: 'barista',
-    name: 'Barista Kafe',
-    payPerYear: 4800,
-    energyCost: 5,
-    happinessDelta: 2,
-    description: 'Membancuh kopi wangi dan pastri percuma lepas kelas.',
-  },
-  {
-    id: 'tutor',
-    name: 'Tutor Tuisyen SPM',
-    payPerYear: 6200,
-    energyCost: 4,
-    happinessDelta: 1,
-    description: 'Mengajar budak taman Matematik dan Sains.',
-  },
-  {
-    id: 'rider',
-    name: 'Penghantar Makanan',
-    payPerYear: 7800,
-    energyCost: 8,
-    happinessDelta: -2,
-    description: 'Duit pantas meredah jalan taman siang dan malam.',
-  },
+  {id:'stall',name:'Pembantu Gerai',payPerYear:3600,minAge:16,energyCost:4,happinessDelta:1,description:'Bungkus makanan dan bantu peniaga. Tiada kenderaan diperlukan.'},
+  {id:'cashier',name:'Juruwang Kedai',payPerYear:5400,minAge:16,energyCost:5,happinessDelta:0,description:'Urus kaunter kedai runcit selepas kelas.'},
+  {id:'library_assistant',name:'Pembantu Library',payPerYear:4200,minAge:16,energyCost:3,happinessDelta:2,description:'Susun buku dan bantu pengunjung perpustakaan.'},
+  {id:'barista',name:'Barista Kafe',payPerYear:4800,minAge:16,energyCost:5,happinessDelta:2,description:'Bancuh kopi dan sediakan pesanan ringan.'},
+  {id:'event_crew',name:'Krew Acara',payPerYear:6000,minAge:18,energyCost:7,happinessDelta:1,description:'Bantu acara komuniti hujung minggu.'},
+  {id:'packer',name:'Pembungkus Parcel',payPerYear:6600,minAge:18,energyCost:6,happinessDelta:0,description:'Bungkus dan susun pesanan kedai online.'},
+  {id:'pet_sitter',name:'Penjaga Haiwan',payPerYear:4500,minAge:16,energyCost:3,happinessDelta:3,description:'Jaga kucing dan anjing jiran.'},
+  {id:'tutor',name:'Tutor Tuisyen SPM',payPerYear:7200,minAge:18,minSpm:58,energyCost:4,happinessDelta:1,description:'Ajar Matematik dan Sains; perlu keputusan SPM baik.'},
+  {id:'freelance_design',name:'Freelance Reka Bentuk',payPerYear:8400,minAge:18,minSmarts:65,energyCost:6,happinessDelta:1,description:'Reka poster dan bahan digital untuk peniaga kecil.'},
+  {id:'rider',name:'Rider Penghantar Makanan',payPerYear:9600,expensesPerYear:1800,minAge:18,requiresMotor:true,energyCost:8,happinessDelta:-2,description:'Hantar pesanan menggunakan motosikal sendiri. Kos petrol/servis RM1,800 setahun.'},
 ];
 
 export const JOBS: JobDef[] = [

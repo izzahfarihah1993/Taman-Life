@@ -38,6 +38,7 @@ import type {
   LifeStage,
   LifeState,
   Neighbour,
+  PartTimeJob,
   RideType,
   SchoolType,
   Spouse,
@@ -121,7 +122,8 @@ export function getNetWorth(state: LifeState): number {
   const houseVal = HOUSES[state.houseTier].cost;
   const carVal = CARS[state.carTier].cost;
   const rideVal = RIDES.find((r) => r.id === state.ride)?.cost ?? 0;
-  return Math.round(state.stats.money + houseVal + carVal + rideVal);
+  const motorVal=state.ownsMotor && state.ride!=='motor' ? (RIDES.find(r=>r.id==='motor')?.cost??0):0;
+  return Math.round(state.stats.money + houseVal + carVal + rideVal + motorVal - (state.educationDebt??0));
 }
 
 export function addLog(
@@ -302,7 +304,7 @@ export function createInitialLife(
   }));
 
   const baseSmarts =
-    bracket === 'T1' ? 56 : bracket === 'T20' ? 52 : bracket === 'M40' ? 46 : 42;
+    bracket === 'T1' ? 64 : bracket === 'T20' ? 58 : bracket === 'M40' ? 46 : 42;
   const baseHappiness =
     bracket === 'T1' ? 82 : bracket === 'T20' ? 76 : bracket === 'M40' ? 70 : 62;
 
@@ -344,6 +346,8 @@ export function createInitialLife(
     houseTier: bInfo.startHouse,
     carTier: bInfo.startCar,
     ride: 'none',
+    ownsMotor: false,
+    educationDebt: 0,
     garden: createGardenForHouseTier(bInfo.startHouse),
     harvestsCount: 0,
     family,
@@ -493,7 +497,7 @@ export function buildSpmResultEvent(state: LifeState): ActiveEvent {
         id: `uni-${c.id}`,
         label: c.name,
         detail: `Pengajian ${c.years} tahun (${c.field}) — buka peluang kerjaya ${c.field === 'Guaman' ? 'Peguam Bela' : c.field}.`,
-        hint: `RM ${c.tuitionPerYear.toLocaleString()}/thn · +${c.smartsBonus} IQ`,
+        hint: `Bayar RM ${tuitionFunding(state,c).ownFee.toLocaleString()}/thn · +${c.smartsBonus} IQ`,
         effect: {
           happiness: 5,
           smarts: c.smartsBonus,
@@ -1486,7 +1490,6 @@ export function selectJob(state: LifeState, jobId: string): boolean {
   if (EDUCATION_RANK[state.educationLevel] < EDUCATION_RANK[job.minEducation]) return false;
   state.currentJobId = job.id;
   state.jobYears = 0;
-  state.partTimeJobId = null;
   state.stats.happiness = clamp(state.stats.happiness + 4);
   state.lastToast = `Diterima kerja sebagai ${job.title}!`;
   if (job.id === 'lawyer') {
@@ -1501,19 +1504,36 @@ export function selectJob(state: LifeState, jobId: string): boolean {
   return true;
 }
 
+export function partTimeRequirement(state:LifeState,job:PartTimeJob): string | null {
+  if(state.age<job.minAge)return `Umur ${job.minAge}+ diperlukan`;
+  if(state.jail.inJail)return 'Tidak boleh bekerja semasa dalam lokap';
+  if(job.requiresMotor&&!state.ownsMotor)return 'Perlu memiliki motosikal (bukan basikal/skuter elektrik)';
+  if(job.minSpm!==undefined&&(!state.spmGrade||state.spmPoints<job.minSpm))return `Perlu keputusan SPM ≥${job.minSpm}`;
+  if(job.minSmarts!==undefined&&state.stats.smarts<job.minSmarts)return `Perlu IQ ≥${job.minSmarts}`;
+  return null;
+}
+export function partTimeNetPay(job:PartTimeJob):number{
+  return job.payPerYear-(job.expensesPerYear??0);
+}
 export function selectPartTimeJob(state: LifeState, partTimeId: string | null): boolean {
-  if (state.uniYearsLeft <= 0) return false;
-  state.partTimeJobId = partTimeId;
-  if (partTimeId) {
-    const pt = PART_TIME_JOBS.find((p) => p.id === partTimeId);
-    if (pt) {
-      state.lastToast = `Kerja sambilan: ${pt.name}`;
-      addLog(state, `Mengambil kerja sambilan sebagai ${pt.name}.`, 'good');
-    }
-  } else {
-    state.lastToast = 'Tamat kerja sambilan';
-  }
+  if(partTimeId===null){state.partTimeJobId=null;state.lastToast='Tamat kerja sambilan';return true;}
+  const pt=PART_TIME_JOBS.find(p=>p.id===partTimeId);
+  if(!pt){state.lastToast='Kerja sambilan tidak ditemui';return false;}
+  const lock=partTimeRequirement(state,pt);
+  if(lock){state.lastToast=lock;return false;}
+  state.partTimeJobId=pt.id;
+  state.lastToast=`Kerja sambilan: ${pt.name} · RM ${partTimeNetPay(pt).toLocaleString()}/tahun bersih`;
+  addLog(state,`Mengambil kerja sambilan sebagai ${pt.name} (+RM ${partTimeNetPay(pt).toLocaleString()}/tahun bersih).`,'good');
   return true;
+}
+export function tuitionFunding(state:LifeState,course:UniCourse):{paidByFamily:number;scholarship:number;ownFee:number}{
+  const paidByFamily=Math.round(course.tuitionPerYear*BRACKET_INFO[state.bracket].tuitionSupport);
+  const remaining=course.tuitionPerYear-paidByFamily;
+  const scholarship=state.bracket==='B40'?Math.round(remaining*(state.spmPoints>=86?1:state.spmPoints>=74?.5:0)):0;
+  return {paidByFamily,scholarship,ownFee:remaining-scholarship};
+}
+export function projectedSalary(state:LifeState,job:JobDef):number{
+  return Math.round(job.salaryPerYear*(1+Math.min(.45,(state.currentJobId===job.id?state.jobYears:0)*.04)+(state.bracket==='T1'?.10:state.bracket==='T20'?.06:0)));
 }
 
 export function upgradeHouse(state: LifeState, tier: HouseTier): boolean {
@@ -1554,8 +1574,11 @@ export function upgradeCar(state: LifeState, tier: CarTier): boolean {
 export function buyRide(state: LifeState, ride: RideType): boolean {
   const def = RIDES.find((r) => r.id === ride);
   if (!def || state.ride === ride) return false;
-  if (state.stats.money < def.cost) return false;
-  state.stats.money -= def.cost;
+  if(ride==='motor'&&state.age<18){state.lastToast='Motosikal tersedia pada umur 18 tahun ke atas.';return false;}
+  const price=ride==='motor'&&state.ownsMotor?0:def.cost;
+  if (state.stats.money < price) {state.lastToast=`Perlu RM ${price.toLocaleString()} untuk ${def.name}.`;return false;}
+  state.stats.money -= price;
+  if(ride==='motor')state.ownsMotor=true;
   state.ride = ride;
   state.stats.happiness = clamp(state.stats.happiness + 6);
   state.stats.health = clamp(state.stats.health + (ride === 'bike' ? 5 : 2));
@@ -2235,22 +2258,34 @@ export function advanceOneYear(state: LifeState, rng: Rng = Math.random): void {
     if (plot.cropId && plot.progress < 100) plot.progress = 100;
   }
 
+  // All amounts are fictional simulation values, not real wages or financial advice.
+  const bracket=BRACKET_INFO[state.bracket];
+  if(state.age===18){
+    if(bracket.adulthoodGift>0){state.stats.money+=bracket.adulthoodGift;addLog(state,`Hadiah umur 18 daripada Ibu Ayah: RM ${bracket.adulthoodGift.toLocaleString()}.`,'good');}
+    if(bracket.motorGift&&!state.ownsMotor){state.ownsMotor=true;addLog(state,'Ibu Ayah menghadiahkan motosikal kapcai!','milestone');}
+  }
+  if(state.age>=7&&state.age<=17&&bracket.tutoringPerYear>0){
+    state.spmPoints=clamp(state.spmPoints+bracket.tutoringPerYear);state.stats.smarts=clamp(state.stats.smarts+Math.ceil(bracket.tutoringPerYear/2));
+  }
+  if(state.partTimeJobId){
+    const pt=PART_TIME_JOBS.find(p=>p.id===state.partTimeJobId);
+    if(pt&&!partTimeRequirement(state,pt)){
+      const net=partTimeNetPay(pt);state.stats.money+=net;state.stats.stress=clamp(state.stats.stress+pt.energyCost);state.stats.happiness=clamp(state.stats.happiness+pt.happinessDelta);
+      addLog(state,`Gaji sambilan ${pt.name}: +RM ${net.toLocaleString()} bersih.`,'good');
+    }else{state.partTimeJobId=null;addLog(state,'Kerja sambilan terhenti kerana syarat tidak dipenuhi.','warn');}
+  }
   // Economy & education
-  if (state.age <= 17) {
-    if (state.age >= 4) state.stats.money += BRACKET_INFO[state.bracket].allowance;
-  } else if (state.uniYearsLeft > 0) {
-    const course = UNI_COURSES.find((c) => c.id === state.uniCourseId);
-    if (course) {
-      state.stats.money = Math.max(0, state.stats.money - course.tuitionPerYear);
-      state.stats.smarts = clamp(state.stats.smarts + 4);
-    }
-    if (state.partTimeJobId) {
-      const pt = PART_TIME_JOBS.find((p) => p.id === state.partTimeJobId);
-      if (pt) {
-        state.stats.money += pt.payPerYear;
-        state.stats.stress = clamp(state.stats.stress + pt.energyCost);
-        state.stats.happiness = clamp(state.stats.happiness + pt.happinessDelta);
-      }
+  if(state.age<=17){
+    if(state.age>=4)state.stats.money+=bracket.allowance;
+  }else if(state.uniYearsLeft>0){
+    const course=UNI_COURSES.find(c=>c.id===state.uniCourseId);
+    if(course){
+      const funding=tuitionFunding(state,course);
+      const paid=Math.min(state.stats.money,funding.ownFee);state.stats.money-=paid;
+      const short=funding.ownFee-paid;
+      if(short>0){state.educationDebt=(state.educationDebt??0)+short;addLog(state,`Pinjaman pendidikan RM ${short.toLocaleString()} untuk menampung baki yuran.`,'warn');}
+      if(funding.paidByFamily>0||funding.scholarship>0)addLog(state,`Yuran dibiayai: keluarga RM ${funding.paidByFamily.toLocaleString()}, biasiswa RM ${funding.scholarship.toLocaleString()}.`,'good');
+      state.stats.smarts=clamp(state.stats.smarts+4);
     }
     // Trigger Uni LDR choice on first uni year if player has a partner!
     if (state.activePartnerId && !state.seenEvents.includes('uni-ldr-asked')) {
@@ -2266,23 +2301,22 @@ export function advanceOneYear(state: LifeState, rng: Rng = Math.random): void {
     if (state.uniYearsLeft === 0 && course) {
       state.educationLevel = course.id === 'diploma_culinary' ? 'diploma' : course.id === 'medicine' ? 'honours' : 'degree';
       state.stage = 'adult';
-      state.partTimeJobId = null;
       addLog(state, `Konvokesyen! Tamat pengajian ${course.name}.`, 'milestone');
       state.lastToast = `Tahniah! Graduan ${course.name}`;
     }
   } else if (state.currentJobId) {
     const job = JOBS.find((j) => j.id === state.currentJobId);
     if (job) {
-      const bonus = Math.min(0.45, state.jobYears * 0.04);
-      const earned = Math.round(job.salaryPerYear * (1 + bonus));
-      state.stats.money += earned;
+      const earned=projectedSalary(state,job);
+      state.stats.money+=earned;
+      if(state.educationDebt>0){const repayment=Math.min(state.educationDebt,Math.round(earned*.08));state.educationDebt-=repayment;state.stats.money-=repayment;addLog(state,`Bayar balik pinjaman pendidikan RM ${repayment.toLocaleString()}.`,'good');}
       state.stats.stress = clamp(state.stats.stress + Math.round(job.stress * 0.14) - 2);
       state.stats.reputation = clamp(state.stats.reputation + Math.round(job.reputationGain * 0.4));
       state.jobYears += 1;
       if (job.id === 'lawyer') ensurePrisonerCase(state, rng);
     }
   } else if (state.age >= 18) {
-    state.stats.money += Math.round(BRACKET_INFO[state.bracket].allowance * 0.4);
+    if(state.age<=25)state.stats.money += Math.round(bracket.allowance * 0.4);
   }
 
   state.stage = getStageForAge(state.age, state.uniYearsLeft);
