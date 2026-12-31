@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { sound } from '../game/audio';
+import {childCaregiver,childMobility,homePoint,neighbourHome,playerHome,spouseHome} from '../game/household';
+import {route,nearestOpen,type Point,type Rect} from './navigation';
 import { RIDES } from '../game/content';
 import { NEIGHBOUR_HOUSES, WORLD_LANDMARKS, type LandmarkId } from '../game/worldData';
 import type { CarTier, GamePhase, HouseTier, InteriorKind, LifeState, RideType } from '../game/types';
@@ -29,6 +31,7 @@ import {
   createGeraiMakan,
   createInteriorRoom,
   createLibraryBuilding,
+  createHospitalBuilding,
   createMasjidBuilding,
   createNasiLemakStall,
   createPlayground,
@@ -48,6 +51,7 @@ export interface WorldCallbacks {
   onNearbyChange: (nearby: NearbyInteractable | null) => void;
   onArriveInteractable?: (nearby: NearbyInteractable) => void;
   onWalkStep?: () => void;
+  onInteriorAction?: (action: 'study_school'|'study_library'|'clinic') => void;
 }
 
 const _vec3A = new THREE.Vector3();
@@ -78,6 +82,12 @@ interface NpcActor {
   waitTimer: number;
   walkPhase: number;
   isFamily?: boolean;
+  homeId?: string;
+  destination?: 'home'|'routine';
+  route?: Point[];
+  indoors?: boolean;
+  departing?: boolean;
+  entryTarget?: THREE.Vector3;
 }
 
 interface PetActor {
@@ -113,6 +123,7 @@ const HOUSE_COLLIDERS: Array<{ minX: number; maxX: number; minZ: number; maxZ: n
   { minX: -23.5, maxX: -14.5, minZ: 4.0, maxZ: 12.5 },
   { minX: 14.0, maxX: 22.0, minZ: -13.0, maxZ: -5.0 },
   { minX: 14.0, maxX: 22.0, minZ: 0.5, maxZ: 8.5 },
+  { minX: -3.4, maxX: 5.4, minZ: -16.8, maxZ: -11.2 }, // hospital
   { minX: -7.5, maxX: 3.5, minZ: -27.2, maxZ: -20.8 }, // school
   { minX: 12.0, maxX: 21.0, minZ: -24.2, maxZ: -18.0 }, // library
   { minX: -30.0, maxX: -17.0, minZ: -21.5, maxZ: -15.5 }, // shoplot
@@ -167,10 +178,29 @@ export class TamanWorld {
   private currentGardenCount = -1;
   private currentRide: RideType = 'none';
   private currentPlayerKey = '';
-  private currentFamilyKey = '';
-  private currentChildrenCount = -1;
+  private householdKey = '';
+  private childActors: NpcActor[] = [];
+  private dependents: Array<{root:THREE.Group; caregiver:string; age:number; index:number}> = [];
+  private doors = new Map<string,THREE.Group>();
+  private doorOpenUntil = new Map<string,number>();
+  private traffic: Array<{root:THREE.Group;points:Point[];distance:number;speed:number}> = [];
+  private routeGoal: THREE.Vector3|null=null;
+  private routePoints: Point[]=[];
+  private portal: {id:string;stage:'approach'|'threshold';callback:()=>void;target:THREE.Vector3}|null=null;
+  private playerAge=0;
+  private activeHome='house';
+  private lastDoor='house';
+  private insideKind:InteriorKind|null=null;
+  private interiorRects():Rect[] {
+    const rect=(x:number,z:number,w:number,d:number):Rect=>({minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2});
+    if(this.insideKind==='school')return [-3.2,0,3.2].flatMap(x=>[-1.5,.75].map(z=>rect(x,z,1.6,.86)));
+    if(this.insideKind==='library')return [rect(0,.25,3.1,1.5),rect(0,-4.2,10,.7)];
+    if(this.insideKind==='hospital')return [rect(0,-3.2,3.6,1),rect(4.2,-3,1.6,2.3)];
+    if(this.insideKind==='home'||this.insideKind==='neighbour')return [rect(-2.5,-2.6,3.2,1.15),rect(3.2,-2.55,2.72,3.2),rect(-2.5,-.3,2,1.1)];
+    return [];
+  }
   private currentInteriorKey = '';
-  private childRigs: PersonRig[] = [];
+
   private npcs: NpcActor[] = [];
   private familyActors: NpcActor[] = [];
   private petActors: PetActor[] = [];
@@ -394,7 +424,7 @@ export class TamanWorld {
       const h = createHouseModel(lot.tier, this.textures, lot.roof, lot.wall);
       h.position.set(lot.pos[0], 0, lot.pos[1]);
       h.rotation.y = lot.ry;
-      this.worldGroup.add(h);
+      this.worldGroup.add(h);this.doors.set(lot.id,h);
 
       if (lot.tier > 0) {
         const car = createCarModel(lot.tier >= 3 ? 3 : lot.tier === 2 ? 2 : 1, this.textures.contactShadow, lot.carColor);
@@ -407,11 +437,12 @@ export class TamanWorld {
     // All new Malaysian landmarks!
     const school = createSchoolBuilding(this.textures);
     school.position.set(WORLD_LANDMARKS.school.pos[0], 0, WORLD_LANDMARKS.school.pos[1]);
-    this.worldGroup.add(school);
+    this.worldGroup.add(school);this.doors.set('school',school);
 
     const library = createLibraryBuilding();
     library.position.set(WORLD_LANDMARKS.library.pos[0], 0, WORLD_LANDMARKS.library.pos[1]);
-    this.worldGroup.add(library);
+    this.worldGroup.add(library);this.doors.set('library',library);
+    const hospital=createHospitalBuilding();hospital.position.set(WORLD_LANDMARKS.hospital.pos[0],0,WORLD_LANDMARKS.hospital.pos[1]);this.worldGroup.add(hospital);this.doors.set('hospital',hospital);
 
     const shoplot = createShoplotRow();
     shoplot.position.set(WORLD_LANDMARKS.shoplot.pos[0], 0, WORLD_LANDMARKS.shoplot.pos[1]);
@@ -434,10 +465,27 @@ export class TamanWorld {
     this.worldGroup.add(busStand);
 
     const bus = createTownBus();
-    bus.position.set(-18, 0, 11.5);
+    bus.position.set(-18, 0, 10.3);
     bus.rotation.y = Math.PI / 2;
     this.worldGroup.add(bus);
     this.busMesh = bus;
+    const addTraffic=(root:THREE.Group,points:Point[],distance:number,speed:number)=>{
+      this.worldGroup.add(root);this.traffic.push({root,points,distance,speed});
+    };
+    for(const [i,color] of ['#d4ac52','#4d8db0','#c56c68','#f5efe2'].entries()){
+      const car=createCarModel(1,this.textures.contactShadow,color);car.scale.setScalar(.68);
+      if(i===0){
+        const taxiCanvas=document.createElement('canvas');taxiCanvas.width=128;taxiCanvas.height=48;
+        const ctx=taxiCanvas.getContext('2d')!;ctx.fillStyle='#ffcf42';ctx.fillRect(0,0,128,48);ctx.fillStyle='#372f27';ctx.font='bold 28px sans-serif';ctx.textAlign='center';ctx.fillText('TEKSI',64,34);
+        const tex=new THREE.CanvasTexture(taxiCanvas);tex.colorSpace=THREE.SRGBColorSpace;
+        const taxi=new THREE.Mesh(new THREE.BoxGeometry(.82,.29,.35),new THREE.MeshStandardMaterial({map:tex}));taxi.position.set(0,1.99,0);car.add(taxi);
+      }
+      addTraffic(car,[[42,13.25],[-42,13.25]],i*21+4,5.3);
+    }
+    for(let i=0;i<2;i++){
+      const kid=createCutePerson({gender:i?'girl':'guy',age:10,ride:'bike',skinTone:'#d6a67d',hairColor:'#4e3525',outfitColor:i?'#ca7592':'#548caa',shadowTex:this.textures.contactShadow});
+      kid.root.scale.setScalar(.85);addTraffic(kid.root,[[-27,15.6],[27,15.6]],i*26+3,3.7);
+    }
 
     const police = createPoliceStation();
     police.position.set(WORLD_LANDMARKS.police.pos[0], 0, WORLD_LANDMARKS.police.pos[1]);
@@ -490,7 +538,7 @@ export class TamanWorld {
       [-14, -18, 'rain', 1.15], [14, -14, 'palm', 1.0],
       [-28, 2, 'rain', 1.2], [30, 1, 'rain', 1.18],
       [-10, 24, 'frangipani', 1.05], [10, 24, 'palm', 1.1],
-      [2, -13, 'palm', 0.92], [-30, -14, 'palm', 1.2], [30, -16, 'rain', 1.22],
+      [-7, -14, 'palm', 0.92], [-30, -14, 'palm', 1.2], [30, -16, 'rain', 1.22],
     ];
     for (const [tx, tz, kind, sc] of trees) {
       const tree = createTreeModel(kind, sc);
@@ -560,6 +608,7 @@ export class TamanWorld {
 
   public resetPlayerPosition(): void {
     this.playerPos.set(0, 0, 7.8);
+    this.portal=null;this.routePoints=[];this.routeGoal=null;
     this.savedOutdoorPos.copy(this.playerPos);
     this.playerHeading = 0;
     this.walkTarget = null;
@@ -571,13 +620,14 @@ export class TamanWorld {
     const def = WORLD_LANDMARKS[id];
     if (!def) return;
     this.walkTarget = null;
-    this.pendingAutoOpen = null;
+    this.pendingAutoOpen = null;this.portal=null;this.routeGoal=null;this.routePoints=[];
     this.playerPos.set(def.doorPos[0], 0, def.doorPos[1]);
     this.lastNearbyKey = '';
     this.spawnBurstAtPlayer('#f2c14e');
   }
 
   public syncState(state: LifeState): void {
+    this.playerAge=state.age;this.activeHome=playerHome(state);this.insideKind=state.insideInterior?.kind??null;
     // Interior toggle!
     const interiorKey = state.insideInterior
       ? `${state.insideInterior.kind}-${state.insideInterior.neighbourId ?? ''}-${state.houseTier}`
@@ -592,15 +642,27 @@ export class TamanWorld {
         if (!wasInside) this.savedOutdoorPos.copy(this.playerPos);
         this.worldGroup.visible = false;
         this.interiorGroup.visible = true;
-        this.interiorGroup.add(createInteriorRoom(state.insideInterior.kind, state.houseTier));
-        this.playerPos.set(0, 0, 1.8);
+        const room=createInteriorRoom(state.insideInterior.kind,state.houseTier,this.textures);this.interiorGroup.add(room);
+        if(state.insideInterior.kind==='home'||state.insideInterior.kind==='neighbour'){
+          const home=state.insideInterior.kind==='home'?this.activeHome:this.npcs.find(n=>n.id===state.insideInterior?.neighbourId)?.homeId;
+          let index=0;
+          for(const a of [...this.npcs,...this.familyActors,...this.childActors]){
+            if(a.homeId!==home || !a.indoors)continue;
+            const replica=a.rig.root.clone(true);replica.visible=true;replica.position.set(-4+(index%3)*1.4,0,1.7+Math.floor(index/3)*.7);replica.rotation.y=0;room.add(replica);index++;
+          }
+          for(const dep of this.dependents){if(dep.caregiver==='player'||[...this.npcs,...this.familyActors].some(a=>a.id===dep.caregiver&&a.homeId===home&&a.indoors)){const baby=dep.root.clone(true);baby.visible=true;baby.position.set(-1.5+index*.55,dep.age<1?.75:0,2.2);room.add(baby);index++;}}
+        }
+        this.playerPos.set(0, 0, 3.6);this.playerHeading=Math.PI;this.camYaw=.28;this.camera.position.set(4.0,10.4,14.5);this.camera.lookAt(0,1,-.4);
         this.walkTarget = null;
         this.pendingAutoOpen = null;
       } else {
         this.worldGroup.visible = true;
         this.interiorGroup.visible = false;
-        this.playerPos.copy(this.savedOutdoorPos);
+        const threshold=this.threshold(this.lastDoor),out=this.approach(this.lastDoor);
+        if(wasInside&&threshold&&out){this.playerPos.copy(threshold);this.openDoor(this.lastDoor,4);this.portal={id:'emerge',stage:'threshold',target:out,callback:()=>{}};}
+        else {this.playerPos.copy(this.savedOutdoorPos);this.clampOutOfColliders(this.playerPos);}
       }
+      this.routePoints=[];this.routeGoal=null;this.walkTarget=null;
       this.lastNearbyKey = '';
     }
 
@@ -611,7 +673,7 @@ export class TamanWorld {
       const house = createHouseModel(state.houseTier, this.textures);
       house.position.copy(PLAYER_HOUSE_POS);
       this.worldGroup.add(house);
-      this.playerHouseGroup = house;
+      this.playerHouseGroup = house;this.doors.set('house',house);
     }
 
     // Car tier (tier 0 = EMPTY driveway for B40!)
@@ -643,7 +705,7 @@ export class TamanWorld {
     }
 
     // Player avatar + coconut marker
-    const ageBucket = state.age <= 5 ? 't' : state.age <= 12 ? 'c' : state.age <= 17 ? 'tn' : state.age >= 65 ? 's' : 'a';
+    const ageBucket = state.age < 1 ? 'b' : state.age < 4 ? 'st' : state.age <= 5 ? 't' : state.age <= 12 ? 'c' : state.age <= 17 ? 'tn' : state.age >= 65 ? 's' : 'a';
     const playerKey = `${state.playerName}-${state.gender}-${state.skinTone}-${state.outfitColor}-${ageBucket}`;
     if (playerKey !== this.currentPlayerKey) {
       this.currentPlayerKey = playerKey;
@@ -661,7 +723,7 @@ export class TamanWorld {
       this.rideSpeedMult = RIDES.find((r) => r.id === state.ride)?.speedMult ?? 1.0;
 
       const marker = createPlumbob();
-      const ageScale = state.age <= 5 ? 0.6 : state.age <= 12 ? 0.78 : state.age <= 17 ? 0.92 : 1.0;
+      const ageScale = state.age < 1 ? .43 : state.age < 4 ? .52 : state.age <= 5 ? 0.6 : state.age <= 12 ? 0.78 : state.age <= 17 ? 0.92 : 1.0;
       this.plumbobBaseY = 1.565 * ageScale + 0.24;
       marker.position.y = this.plumbobBaseY;
       rig.root.add(marker);
@@ -678,6 +740,13 @@ export class TamanWorld {
 
       this.scene.add(rig.root);
       this.playerRig = rig;
+      if(state.age<4) {
+        const mom=state.family.find(f=>f.relation==='mother');
+        const carrier=createCutePerson({gender:'girl',age:mom?.age??30,skinTone:mom?.skinTone??state.skinTone,outfitColor:mom?.outfitColor??'#c97e89',hairColor:mom?.hairColor??state.hairColor,shadowTex:this.textures.contactShadow});
+        rig.root.add(carrier.body);rig.body.visible=false;
+        const infant=state.age===0?this.makeBaby(state.outfitColor,state.skinTone):this.makeStroller(state.outfitColor,state.skinTone);
+        infant.position.set(0,state.age===0?.88:0,.55);rig.root.add(infant);
+      }
     } else if (this.playerRig && this.currentRide !== state.ride) {
       this.currentRide = state.ride;
       this.rideSpeedMult = RIDES.find((r) => r.id === state.ride)?.speedMult ?? 1.0;
@@ -685,82 +754,33 @@ export class TamanWorld {
       this.playerRig.body.position.y = state.ride === 'bike' ? 0.26 : state.ride === 'scooter' ? 0.16 : 0;
     }
 
-    // Spawn family members (Ayah, Ibu, adik-beradik!)
-    const fKey = `${state.playerName}-${state.family.map((f) => f.id).join(',')}`;
-    if (fKey !== this.currentFamilyKey) {
-      this.currentFamilyKey = fKey;
-      for (const fa of this.familyActors) this.worldGroup.remove(fa.rig.root);
-      this.familyActors = [];
-      for (const member of state.family) {
-        if (!member.alive) continue;
-        const rig = createCutePerson({
-          gender: member.gender,
-          skinTone: member.skinTone,
-          outfitColor: member.outfitColor,
-          hairColor: member.hairColor,
-          age: member.age,
-          shadowTex: this.textures.contactShadow,
-        });
-        rig.root.position.set(member.homePos[0], 0, member.homePos[1]);
-        this.worldGroup.add(rig.root);
-        this.familyActors.push({
-          id: member.id,
-          name: member.name,
-          rig,
-          home: new THREE.Vector2(member.homePos[0], member.homePos[1]),
-          altSpot: routineWaypoint(member.routine),
-          target: new THREE.Vector2(member.homePos[0], member.homePos[1]),
-          waitTimer: 2 + Math.random() * 3,
-          walkPhase: Math.random() * 6,
-          isFamily: true,
-        });
-      }
-    }
-
-    // Children
-    if (this.currentChildrenCount !== state.children.length) {
-      this.currentChildrenCount = state.children.length;
-      for (const r of this.childRigs) this.worldGroup.remove(r.root);
-      this.childRigs = [];
-      state.children.forEach((child, idx) => {
-        const rig = createCutePerson({
-          gender: child.gender,
-          skinTone: child.skinTone,
-          outfitColor: child.outfitColor,
-          hairColor: child.hairColor,
-          age: Math.max(4, Math.min(12, child.age || 4)),
-          shadowTex: this.textures.contactShadow,
-        });
-        rig.root.position.set(-1.5 + idx * 1.1, 0, 3.3 + (idx % 2) * 0.9);
-        this.worldGroup.add(rig.root);
-        this.childRigs.push(rig);
+    const ageKey=(age:number)=>age<1?'baby':age<4?'stroller':age<7?'small':age<13?'child':age<18?'teen':age>=65?'senior':'adult';
+    const key=[state.playerName,state.gender,ageKey(state.age),this.activeHome,state.family.map(f=>f.id+':'+f.alive+':'+ageKey(f.age)).join(','),state.neighbours.map(n=>n.id+':'+ageKey(n.age)+':'+n.name+':'+Boolean(n.onlineOnly)).join(','),state.spouses.map(sp=>sp.id+':'+sp.neighbourId).join(','),state.children.map(c=>c.id+':'+ageKey(c.age)).join(',')].join('|');
+    if(key!==this.householdKey){
+      this.householdKey=key;
+      const old=new Map([...this.familyActors,...this.npcs,...this.childActors].map(a=>[a.id,{pos:a.rig.root.position.clone(),home:a.homeId}]));
+      for(const a of [...this.familyActors,...this.npcs,...this.childActors])this.worldGroup.remove(a.rig.root);
+      for(const d of this.dependents)this.worldGroup.remove(d.root);
+      this.dependents=[];
+      const make=(data:{id:string;name:string;gender:'guy'|'girl';skinTone:string;hairColor:string;outfitColor:string;age:number},homeId:string,routine:string,isFamily=false):NpcActor=>{
+        const safe=nearestOpen(homePoint(homeId),HOUSE_COLLIDERS),prev=old.get(data.id);
+        const start=prev?nearestOpen([prev.pos.x,prev.pos.z],HOUSE_COLLIDERS):nearestOpen([safe[0]+(Math.random()-.5)*2.6,safe[1]+(Math.random()-.5)*2.6],HOUSE_COLLIDERS);
+        const rig=createCutePerson({...data,shadowTex:this.textures.contactShadow});
+        rig.root.position.set(start[0],0,start[1]);this.worldGroup.add(rig.root);
+        const moved=!!prev&&prev.home!==homeId;const entrance=this.approach(homeId);
+        return {id:data.id,name:data.name,rig,home:new THREE.Vector2(...safe),altSpot:routine==='home'?new THREE.Vector2(safe[0],safe[1]+1.5):routineWaypoint(routine),target:new THREE.Vector2(...safe),waitTimer:2+Math.random()*3,walkPhase:0,homeId,route:moved&&entrance?route(start,[entrance.x,entrance.z],HOUSE_COLLIDERS):[],isFamily,destination:moved?'home':'routine'};
+      };
+      this.familyActors=state.family.filter(f=>f.alive && !(state.age<4&&f.relation==='mother')).map(f=>make(f,'house',f.routine,true));
+      this.npcs=state.neighbours.filter(n=>!n.onlineOnly).map(n=>{
+        const sp=state.spouses.find(a=>a.neighbourId===n.id||a.name===n.name);
+        return make(n,sp?spouseHome(state,sp):neighbourHome(n),sp?'home':n.routine);
       });
-    }
-
-    // Neighbours with autonomous routines!
-    if (this.npcs.length === 0 || this.npcs[0].name !== state.neighbours[0]?.name) {
-      for (const actor of this.npcs) this.worldGroup.remove(actor.rig.root);
-      this.npcs = state.neighbours.map((n) => {
-        const rig = createCutePerson({
-          gender: n.gender,
-          skinTone: n.skinTone,
-          outfitColor: n.outfitColor,
-          hairColor: n.hairColor,
-          age: n.age,
-          shadowTex: this.textures.contactShadow,
-        });
-        rig.root.position.set(n.homePos[0], 0, n.homePos[1]);
-        this.worldGroup.add(rig.root);
-        return {
-          id: n.id,
-          name: n.name,
-          rig,
-          home: new THREE.Vector2(n.homePos[0], n.homePos[1]),
-          altSpot: routineWaypoint(n.routine),
-          target: routineWaypoint(n.routine),
-          waitTimer: 1 + Math.random() * 4,
-          walkPhase: Math.random() * Math.PI * 2,
-        };
+      this.childActors=[];
+      state.children.forEach((c,i)=>{
+        const {home,actor}=childCaregiver(state,c);
+        if(childMobility(c.age)==='walking') this.childActors.push(make(c,home,c.age>=7&&c.age<=17?'school':'park',true));
+        else {const root=childMobility(c.age)==='carried'?this.makeBaby(c.outfitColor,c.skinTone):this.makeStroller(c.outfitColor,c.skinTone);
+          this.worldGroup.add(root);this.dependents.push({root,caregiver:actor,age:c.age,index:i});}
       });
     }
 
@@ -824,13 +844,54 @@ export class TamanWorld {
     this.lastNearbyKey = '';
   }
 
+  private makeBaby(color:string,skin:string): THREE.Group {
+    const g=new THREE.Group();const wrap=new THREE.Mesh(new THREE.CapsuleGeometry(.15,.28,5,10),new THREE.MeshStandardMaterial({color}));
+    wrap.rotation.z=Math.PI/2;g.add(wrap);
+    const face=new THREE.Mesh(new THREE.SphereGeometry(.15,12,8),new THREE.MeshStandardMaterial({color:skin}));face.position.set(.21,.04,.02);g.add(face);
+    return g;
+  }
+  private makeStroller(color:string,skin:string): THREE.Group {
+    const g=new THREE.Group();const box=(w:number,h:number,d:number,x:number,y:number,z:number,col:string)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:col,roughness:.8}));m.position.set(x,y,z);g.add(m);};
+    box(.65,.3,.78,0,.52,0,color);box(.62,.45,.24,0,.81,-.24,color);box(.6,.1,.1,0,.92,-.42,'#554c4b');
+    for(const x of [-.3,.3])for(const z of [-.28,.28]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.10,10),new THREE.MeshStandardMaterial({color:'#39363a'}));w.rotation.z=Math.PI/2;w.position.set(x,.15,z);g.add(w);}
+    const b=this.makeBaby(color,skin);b.position.set(0,.72,.06);b.rotation.y=Math.PI/2;g.add(b);return g;
+  }
+  private approach(id:string): THREE.Vector3 | null {
+    const h=this.doors.get(id);if(!h||h.userData.doorLocalZ===undefined)return null;
+    const out=h.localToWorld(new THREE.Vector3(0,0,h.userData.doorLocalZ+1.55));
+    const safe=nearestOpen([out.x,out.z],HOUSE_COLLIDERS);return new THREE.Vector3(safe[0],0,safe[1]);
+  }
+  private threshold(id:string):THREE.Vector3|null {
+    const h=this.doors.get(id);if(!h||h.userData.doorLocalZ===undefined)return null;
+    return h.localToWorld(new THREE.Vector3(0,0,h.userData.doorLocalZ-.22));
+  }
+  private openDoor(id:string,seconds=2.5){this.doorOpenUntil.set(id,this.clock.elapsedTime+seconds);}
+  public requestEntrance(kind:InteriorKind,neighbourId:string|undefined,callback:()=>void) {
+    if(this.portal)return;
+    const id=kind==='home'?this.activeHome:kind==='neighbour'?(this.npcs.find(n=>n.id===neighbourId)?.homeId??neighbourId??''):kind;
+    const target=this.approach(id);if(!target){callback();return;}
+    this.pendingAutoOpen=null;this.walkTarget=null;this.routeGoal=null;
+    this.lastDoor=id;this.portal={id,stage:'approach',target,callback};
+  }
+  public requestExit(callback:()=>void) {
+    if(this.portal)return;
+    this.pendingAutoOpen=null;this.walkTarget=null;this.routeGoal=null;
+    this.portal={id:'exit',stage:'threshold',target:new THREE.Vector3(0,0,4.25),callback};
+  }
+  private outdoorDirection(target:THREE.Vector3):THREE.Vector3 {
+    if(!this.routeGoal||this.routeGoal.distanceTo(target)>.95||!this.routePoints.length){
+      this.routeGoal=target.clone();this.routePoints=route([this.playerPos.x,this.playerPos.z],[target.x,target.z],this.interiorGroup.visible?this.interiorRects():HOUSE_COLLIDERS);
+    }
+    while(this.routePoints.length&&Math.hypot(this.routePoints[0][0]-this.playerPos.x,this.routePoints[0][1]-this.playerPos.z)<.28)this.routePoints.shift();
+    const next=this.routePoints[0];return next?new THREE.Vector3(next[0]-this.playerPos.x,0,next[1]-this.playerPos.z):new THREE.Vector3();
+  }
   public getEntityPosition(kind: NearbyInteractable['kind'], id: string): THREE.Vector3 | null {
     if (kind === 'garden') return GARDEN_POS.clone().add(new THREE.Vector3(2.0, 0, 0.2));
-    if (kind === 'house') return HOUSE_DOOR_POS.clone();
+    if (kind === 'house') return this.approach(this.activeHome)??HOUSE_DOOR_POS.clone();
     if (kind === 'car') return DRIVEWAY_CAR_POS.clone().add(new THREE.Vector3(-1.8, 0, 0.6));
     if (kind === 'neighbour') {
       const npc = this.npcs.find((n) => n.id === id);
-      return npc ? npc.rig.root.position.clone() : null;
+      return npc ? (npc.indoors?this.approach(npc.homeId??'')??npc.rig.root.position.clone():npc.rig.root.position.clone()) : null;
     }
     if (kind === 'family') {
       const fam = this.familyActors.find((f) => f.id === id);
@@ -917,20 +978,24 @@ export class TamanWorld {
   private onPointerUp = (e: PointerEvent) => {
     if (!this.dragging) return;
     this.dragging = false;
-    if (!this.dragMoved && this.phase === 'playing' && !this.interiorGroup.visible) {
+    if (!this.dragMoved && this.phase === 'playing' && !this.portal) {
       const rect = this.renderer.domElement.getBoundingClientRect();
       this.pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       this.pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
       this.raycaster.setFromCamera(this.pointerNdc, this.camera);
+      if(this.interiorGroup.visible){
+        const hits=this.raycaster.intersectObject(this.interiorGroup,true);
+        const action=hits[0]?.object.userData.interiorAction?hits[0]:hits.find(h=>h.object.userData.interiorAction&&h.distance-hits[0].distance<.15);
+        if(action){this.callbacks.onInteriorAction?.(action.object.userData.interiorAction);return;}
+        const floor=hits.find(h=>h.point.y<.1);if(floor){const pos=nearestOpen([floor.point.x,floor.point.z],this.interiorRects());this.walkTarget=new THREE.Vector3(THREE.MathUtils.clamp(pos[0],-4.8,4.8),0,THREE.MathUtils.clamp(pos[1],-4.3,4.3));this.routeGoal=null;}
+        return;
+      }
       const hits = this.raycaster.intersectObject(this.groundPlane);
       if (hits.length > 0) {
         const pt = hits[0].point;
         this.pendingAutoOpen = null;
-        this.walkTarget = new THREE.Vector3(
-          THREE.MathUtils.clamp(pt.x, -30, 30),
-          0,
-          THREE.MathUtils.clamp(pt.z, -24, 30),
-        );
+        const safe=nearestOpen([THREE.MathUtils.clamp(pt.x,-30,30),THREE.MathUtils.clamp(pt.z,-24,30)],HOUSE_COLLIDERS);
+        this.walkTarget=new THREE.Vector3(safe[0],0,safe[1]);this.routeGoal=null;
       }
     }
   };
@@ -950,7 +1015,8 @@ export class TamanWorld {
   private clampOutOfColliders(pos: THREE.Vector3): void {
     if (this.interiorGroup.visible) {
       pos.x = THREE.MathUtils.clamp(pos.x, -4.8, 4.8);
-      pos.z = THREE.MathUtils.clamp(pos.z, -3.6, 3.6);
+      pos.z = THREE.MathUtils.clamp(pos.z, -4.3, 4.3);
+      const safe=nearestOpen([pos.x,pos.z],this.interiorRects());pos.x=THREE.MathUtils.clamp(safe[0],-4.8,4.8);pos.z=THREE.MathUtils.clamp(safe[1],-4.3,4.3);
       return;
     }
     pos.x = THREE.MathUtils.clamp(pos.x, -31, 31);
@@ -981,9 +1047,22 @@ export class TamanWorld {
         (this.keys.has('s') || this.keys.has('arrowdown') ? 1 : 0);
       const r = (this.keys.has('d') || this.keys.has('arrowright') ? 1 : 0) -
         (this.keys.has('a') || this.keys.has('arrowleft') ? 1 : 0);
-      if (f !== 0 || r !== 0) {
+      if(this.portal){
+        const p=this.portal,delta=p.target.clone().sub(this.playerPos);delta.y=0;
+        if(delta.length()<.32){
+          if(p.stage==='approach'){
+            this.openDoor(p.id,4);const threshold=this.threshold(p.id);
+            if(threshold){p.stage='threshold';p.target=threshold;this.routeGoal=null;this.routePoints=[];}
+            else {this.portal=null;p.callback();}
+          } else {
+            this.portal=null;this.routeGoal=null;this.routePoints=[];
+            if(p.id!=='exit'&&p.id!=='emerge'){const out=this.approach(p.id);if(out)this.playerPos.copy(out);this.openDoor(p.id,2);}
+            p.callback();
+          }
+        }else{const direction=p.stage==='approach'||p.id==='exit'?this.outdoorDirection(p.target):delta;if(direction.lengthSq()>.001){direction.normalize();moveX=direction.x;moveZ=direction.z;}}
+      } else if (f !== 0 || r !== 0) {
         this.walkTarget = null;
-        this.pendingAutoOpen = null;
+        this.pendingAutoOpen = null;this.routeGoal=null;this.routePoints=[];
         const sinY = Math.sin(this.camYaw);
         const cosY = Math.cos(this.camYaw);
         moveX = -sinY * f + cosY * r;
@@ -996,9 +1075,7 @@ export class TamanWorld {
           _dir.y = 0;
           const stopDist = this.pendingAutoOpen.kind === 'landmark' || this.pendingAutoOpen.kind === 'house' ? 1.1 : 1.5;
           if (_dir.length() > stopDist) {
-            _dir.normalize();
-            moveX = _dir.x;
-            moveZ = _dir.z;
+            const d=this.outdoorDirection(liveTarget).normalize();moveX=d.x;moveZ=d.z;
           } else {
             const arr = this.pendingAutoOpen;
             this.pendingAutoOpen = null;
@@ -1015,9 +1092,7 @@ export class TamanWorld {
         _dir.subVectors(this.walkTarget, this.playerPos);
         _dir.y = 0;
         if (_dir.lengthSq() > 0.16) {
-          _dir.normalize();
-          moveX = _dir.x;
-          moveZ = _dir.z;
+          const d=this.outdoorDirection(this.walkTarget).normalize();moveX=d.x;moveZ=d.z;
         } else {
           this.walkTarget = null;
         }
@@ -1029,10 +1104,10 @@ export class TamanWorld {
     if (moving) {
       moveX /= len;
       moveZ /= len;
-      const speed = 5.8 * (this.interiorGroup.visible ? 1.0 : this.rideSpeedMult);
+      const speed = (this.portal?2.4:this.playerAge<4?3.6:5.8) * (this.interiorGroup.visible ? 1.0 : this.rideSpeedMult);
       this.playerPos.x += moveX * speed * dt;
       this.playerPos.z += moveZ * speed * dt;
-      this.clampOutOfColliders(this.playerPos);
+      if(!this.portal||this.portal.stage!=='threshold'||this.portal.id==='exit')this.clampOutOfColliders(this.playerPos);
       const targetAngle = Math.atan2(moveX, moveZ);
       let diff = targetAngle - this.playerHeading;
       while (diff > Math.PI) diff -= Math.PI * 2;
@@ -1068,7 +1143,7 @@ export class TamanWorld {
       this.playerRing.scale.set(s, s, 1);
     }
 
-    const nearby = this.interiorGroup.visible ? null : this.computeNearby();
+    const nearby = this.interiorGroup.visible || this.portal ? null : this.computeNearby();
     if (this.interactRing) {
       if (nearby) {
         let tx = 0; let tz = 0; let sc = 1.0;
@@ -1106,7 +1181,8 @@ export class TamanWorld {
       }
     };
 
-    consider(Math.hypot(this.playerPos.x - HOUSE_DOOR_POS.x, this.playerPos.z - HOUSE_DOOR_POS.z), 3.1, { kind: 'house', id: 'house', label: 'Pintu Rumah' });
+    const activeDoor=this.approach(this.activeHome)??HOUSE_DOOR_POS;
+    consider(Math.hypot(this.playerPos.x - activeDoor.x, this.playerPos.z - activeDoor.z), 3.1, { kind: 'house', id: 'house', label:this.activeHome==='house'?'Pintu Rumah':'Rumah Pasangan' });
     consider(Math.hypot(this.playerPos.x - DRIVEWAY_CAR_POS.x, this.playerPos.z - DRIVEWAY_CAR_POS.z), 3.4, { kind: 'car', id: 'car', label: 'Garaj / Kereta' });
     consider(Math.hypot(this.playerPos.x - GARDEN_POS.x, this.playerPos.z - GARDEN_POS.z), 3.6, { kind: 'garden', id: 'garden', label: 'Kebun Laman' });
 
@@ -1120,6 +1196,7 @@ export class TamanWorld {
     }
 
     for (const nh of NEIGHBOUR_HOUSES) {
+      if(nh.id===this.activeHome)continue;
       consider(
         Math.hypot(this.playerPos.x - nh.doorPos[0], this.playerPos.z - nh.doorPos[1]),
         2.9,
@@ -1128,6 +1205,7 @@ export class TamanWorld {
     }
 
     for (const f of this.familyActors) {
+      if(!f.rig.root.visible)continue;
       consider(
         Math.hypot(this.playerPos.x - f.rig.root.position.x, this.playerPos.z - f.rig.root.position.z),
         2.9,
@@ -1135,6 +1213,7 @@ export class TamanWorld {
       );
     }
     for (const npc of this.npcs) {
+      if(!npc.rig.root.visible)continue;
       consider(
         Math.hypot(this.playerPos.x - npc.rig.root.position.x, this.playerPos.z - npc.rig.root.position.z),
         3.0,
@@ -1175,44 +1254,55 @@ export class TamanWorld {
       this.busMesh.position.x = this.busX;
     }
 
-    const animatePeople = (list: NpcActor[]) => {
-      for (const npc of list) {
-        const pos = npc.rig.root.position;
-        const dx = npc.target.x - pos.x;
-        const dz = npc.target.y - pos.z;
-        const dist = Math.hypot(dx, dz);
-        if (dist > 0.25) {
-          const spd = 1.6;
-          pos.x += (dx / dist) * spd * dt;
-          pos.z += (dz / dist) * spd * dt;
-          npc.rig.root.rotation.y = Math.atan2(dx, dz);
-          npc.walkPhase += dt * 7;
-          const sw = Math.sin(npc.walkPhase);
-          npc.rig.leftFoot.position.z = 0.04 + sw * 0.14;
-          npc.rig.rightFoot.position.z = 0.04 - sw * 0.14;
-          npc.rig.body.position.y = Math.abs(sw) * 0.08;
-        } else {
-          npc.rig.body.position.y = Math.sin(elapsed * 2.2 + npc.home.x) * 0.025;
-          npc.waitTimer -= dt;
-          if (npc.waitTimer <= 0) {
-            npc.waitTimer = 3.2 + Math.random() * 5.0;
-            // Alternate between home and routine spot (school, library, gerai, bus stand, masjid!)
-            const goAlt = Math.random() < 0.6;
-            const dest = goAlt ? npc.altSpot : npc.home;
-            npc.target.set(
-              dest.x + (Math.random() - 0.5) * 3.0,
-              dest.y + (Math.random() - 0.5) * 2.5,
-            );
+    for(const v of this.traffic){
+      const [a,b]=v.points;const len=Math.hypot(b[0]-a[0],b[1]-a[1]);v.distance=(v.distance+v.speed*dt)%len;
+      const t=v.distance/len;v.root.position.set(a[0]+(b[0]-a[0])*t,0,a[1]+(b[1]-a[1])*t);v.root.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]);
+    }
+    for(const [id,h] of this.doors){const hinge=h.userData.doorPivot as THREE.Group|undefined;if(hinge){const open=(this.doorOpenUntil.get(id)??0)>elapsed;hinge.rotation.y=THREE.MathUtils.lerp(hinge.rotation.y,open?-Math.PI*.52:0,Math.min(1,dt*7));}}
+    const animatePeople=(list:NpcActor[])=>{
+      for(const npc of list){
+        const pos=npc.rig.root.position;
+        if(npc.indoors){
+          npc.waitTimer-=dt;
+          if(npc.waitTimer<=0){const threshold=this.threshold(npc.homeId??'');const out=this.approach(npc.homeId??'');
+            if(threshold&&out){pos.copy(threshold);npc.rig.root.visible=true;npc.indoors=false;npc.departing=true;npc.entryTarget=out;this.openDoor(npc.homeId!,4);}
+            else{npc.indoors=false;npc.rig.root.visible=true;}
           }
+          continue;
+        }
+        let waypoint:THREE.Vector3|undefined;
+        if(npc.entryTarget)waypoint=npc.entryTarget;
+        else if(npc.route?.length)waypoint=new THREE.Vector3(npc.route[0][0],0,npc.route[0][1]);
+        if(waypoint){
+          const dx=waypoint.x-pos.x,dz=waypoint.z-pos.z,dist=Math.hypot(dx,dz);
+          if(dist>.16){const speed=Math.min(dist,1.8*dt);pos.x+=dx/dist*speed;pos.z+=dz/dist*speed;npc.rig.root.rotation.y=Math.atan2(dx,dz);npc.walkPhase+=dt*8;const sw=Math.sin(npc.walkPhase);npc.rig.leftFoot.position.z=.04+sw*.14;npc.rig.rightFoot.position.z=.04-sw*.14;npc.rig.body.position.y=Math.abs(sw)*.06;continue;}
+          if(npc.entryTarget){
+            npc.entryTarget=undefined;
+            if(npc.departing){npc.departing=false;npc.destination='routine';npc.waitTimer=1;}
+            else{npc.indoors=true;npc.rig.root.visible=false;npc.waitTimer=4+Math.random()*6;continue;}
+          }else npc.route!.shift();
+          if(npc.route?.length)continue;
+          if(npc.destination==='home'&&npc.homeId){const t=this.threshold(npc.homeId);if(t){npc.entryTarget=t;this.openDoor(npc.homeId,6);continue;}}
+        }
+        npc.rig.body.position.y=Math.sin(elapsed*2.2+npc.home.x)*.02;npc.waitTimer-=dt;
+        if(npc.waitTimer<=0){
+          const goHome=npc.destination!=='home'&&!!npc.homeId;
+          npc.destination=goHome?'home':'routine';
+          const target=goHome?this.approach(npc.homeId!) : new THREE.Vector3(npc.altSpot.x+(Math.random()-.5)*1.7,0,npc.altSpot.y+(Math.random()-.5)*1.6);
+          if(target)npc.route=route([pos.x,pos.z],[target.x,target.z],HOUSE_COLLIDERS);
+          npc.waitTimer=3+Math.random()*4;
         }
       }
     };
-    animatePeople(this.npcs);
-    animatePeople(this.familyActors);
-
-    this.childRigs.forEach((cr, idx) => {
-      cr.body.position.y = Math.abs(Math.sin(elapsed * 3.4 + idx * 1.4)) * 0.1;
-    });
+    animatePeople(this.npcs);animatePeople(this.familyActors);animatePeople(this.childActors);
+    for(const dep of this.dependents){
+      const caregiver=dep.caregiver==='player'?this.playerRig?.root:[...this.npcs,...this.familyActors].find(a=>a.id===dep.caregiver)?.rig.root;
+      if(!caregiver){dep.root.visible=false;continue;}
+      dep.root.visible=caregiver.visible;
+      const angle=caregiver.rotation.y,offset=dep.age<1?.27:.72;
+      dep.root.position.copy(caregiver.position);dep.root.position.x+=Math.sin(angle)*offset+Math.cos(angle)*(dep.index%2?.2:-.2);dep.root.position.z+=Math.cos(angle)*offset-Math.sin(angle)*(dep.index%2?.2:-.2);
+      dep.root.position.y=dep.age<1?.87:0;dep.root.rotation.y=angle;
+    }
 
     for (const pa of this.petActors) {
       const pos = pa.rig.root.position;
@@ -1290,9 +1380,10 @@ export class TamanWorld {
     }
 
     if (this.interiorGroup.visible) {
-      _vec3A.set(this.playerPos.x * 0.35 + Math.sin(this.camYaw) * 9.5, 6.8, Math.cos(this.camYaw) * 9.5 + 1.2);
+      const angle=THREE.MathUtils.clamp(this.camYaw,-.58,.58);
+      _vec3A.set(Math.sin(angle)*14.8,10.4,Math.cos(angle)*14.8+1.0);
       this.camera.position.lerp(_vec3A, 1 - Math.exp(-7 * dt));
-      this.camera.lookAt(0, 1.3, -0.5);
+      this.camera.lookAt(0, 1.0, -0.4);
       return;
     }
 

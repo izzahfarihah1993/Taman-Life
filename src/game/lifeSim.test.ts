@@ -135,9 +135,10 @@ test('harder relationships lock neighbour houses under 80% and support teen dati
   assert.equal(qistina.isLdr, true);
 });
 
-test('guy can marry up to 4 wives while girl can marry 1, and rejection respawns', () => {
+test('guy can marry up to 4 wives while girl can marry 1, and rejection preserves life', () => {
   const guy = createInitialLife('guy', makeRng([0.05]), 'T1');
   guy.age = 27;
+  guy.neighbours.forEach(n=>{n.age+=27;n.isKid=false;n.isTeen=false;});
   const girlNeighbours = guy.neighbours.filter((n) => n.gender === 'girl' && !n.isKid && n.isSingle);
   assert.ok(girlNeighbours.length >= 3);
 
@@ -159,8 +160,9 @@ test('guy can marry up to 4 wives while girl can marry 1, and rejection respawns
   const boyNeighbour = unlucky.neighbours.find((n) => n.gender === 'guy' && !n.isKid && n.isSingle)!;
   const rej = proposeToNeighbour(unlucky, boyNeighbour.id, () => 0.99);
   assert.equal(rej.accepted, false);
-  assert.equal(unlucky.alive, false);
-  assert.equal(unlucky.deathSummary?.cause, 'rejected');
+  assert.equal(unlucky.alive, true);
+  assert.equal(unlucky.deathSummary, null);
+  assert.equal(unlucky.age,26);
 });
 
 test('upgrades for house, car, ride, job, and gardening expand plots and update state', () => {

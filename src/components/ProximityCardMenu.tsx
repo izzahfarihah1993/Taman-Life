@@ -165,7 +165,7 @@ export function ProximityCardMenu(props: ProximityCardMenuProps) {
       ((life.age >= 17 && n.relationship >= 100) ||
         (life.age >= 13 && life.age < 17 && (n.relationship >= 80 || n.romance >= 70)));
     const canPropose =
-      life.age >= 26 &&
+      life.age >= 26 && n.age >= 18 &&
       n.isSingle &&
       life.spouses.length < maxSpouses &&
       (life.gender === 'guy' ? n.gender === 'girl' : n.gender === 'guy');
@@ -192,7 +192,7 @@ export function ProximityCardMenu(props: ProximityCardMenuProps) {
     ];
   } else if (target.kind === 'neighbour_house') {
     const owner = life.neighbours.find((n) => n.id === target.id);
-    const unlocked = Boolean(owner && owner.relationship >= 80);
+    const unlocked = Boolean(owner && (owner.relationship >= 80 || life.spouses.some(sp=>sp.neighbourId===owner.id||sp.name===owner.name)));
     headerTitle = target.label;
     headerSub = owner ? `Hubungan: ${owner.relationship}% (Perlu ≥80% untuk masuk)` : 'Rumah jiran';
     headerColor = unlocked ? '#3f7d65' : '#9e5346';
@@ -269,15 +269,15 @@ export function ProximityCardMenu(props: ProximityCardMenuProps) {
     headerSub = lm.desc;
     headerColor = lm.color;
 
-    if (lm.id === 'school') {
+    if (lm.id === 'hospital') {
+      cards=[{id:'enter-h',title:'Masuk Hospital',desc:'Berjumpa petugas di ruang menunggu dan dapatkan rawatan.',hint:'Masuk 3D',accent:true,icon:Stethoscope,iconColor:'#278e99',onClick:()=>props.onEnterInterior('hospital',lm.name)}];
+    } else if (lm.id === 'school') {
       cards = [
         { id: 'enter-s', title: 'Masuk Kelas Sekolah', desc: 'Lihat bilik darjah 3D dan belajar fokus.', hint: 'Masuk 3D', accent: true, icon: DoorOpen, iconColor: '#3f6f8c', onClick: () => props.onEnterInterior('school', lm.name) },
-        { id: 'study-s', title: 'Belajar Sungguh-Sungguh', desc: 'Perlu rajin belajar untuk lulus cemerlang SPM!', hint: '+6 SPM · +4 IQ', icon: BookOpen, iconColor: '#2b5e85', onClick: () => props.onLandmarkAction(lm.name, 'study_school') },
       ];
     } else if (lm.id === 'library') {
       cards = [
         { id: 'enter-l', title: 'Masuk Perpustakaan', desc: 'Ruang bacaan sunyi & rak buku.', hint: 'Masuk 3D', accent: true, icon: DoorOpen, iconColor: '#5a7f6c', onClick: () => props.onEnterInterior('library', lm.name) },
-        { id: 'study-l', title: 'Ulang Kaji Intensif', desc: 'Tempat terbaik naikkan markah SPM & IQ!', hint: '+9 SPM · +6 IQ', accent: true, icon: BookOpen, iconColor: '#3a7a5c', onClick: () => props.onLandmarkAction(lm.name, 'study_library') },
       ];
     } else if (lm.id === 'nasi_lemak') {
       cards = [

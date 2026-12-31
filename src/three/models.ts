@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {addHingedDoor, doorwayShell} from './door';
 import { CARS, CROPS, HOUSES } from '../game/content';
 import type { CarTier, GardenPlot, Gender, HouseTier, RideType } from '../game/types';
 import type { WorldTextures } from './textures';
@@ -46,7 +47,7 @@ export function createCutePerson(opts: {
   root.add(createContactShadow(opts.shadowTex, 0.56, 0.42));
 
   const age = opts.age ?? 22;
-  const ageScale = age <= 5 ? 0.6 : age <= 12 ? 0.78 : age <= 17 ? 0.92 : 1.0;
+  const ageScale = age < 1 ? 0.43 : age < 4 ? 0.52 : age <= 5 ? 0.6 : age <= 12 ? 0.78 : age <= 17 ? 0.92 : 1.0;
   body.scale.setScalar(ageScale);
 
   const skinMat = new THREE.MeshStandardMaterial({
@@ -184,6 +185,15 @@ export function createCutePerson(opts: {
   rightFoot.scale.set(0.95, 0.78, 1.32);
   rightFoot.castShadow = true;
   body.add(leftFoot, rightFoot);
+
+  if (age < 1) {
+    torso.visible=false; leftArm.visible=false; rightArm.visible=false;
+    leftFoot.visible=false; rightFoot.visible=false;
+    const wrap=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.43,8,12),new THREE.MeshStandardMaterial({color:'#f4b5bb',roughness:.88}));
+    wrap.position.set(0,.62,0); body.add(wrap);
+    const band=new THREE.Mesh(new THREE.BoxGeometry(.66,.11,.64),new THREE.MeshStandardMaterial({color:'#f8e4c5'}));
+    band.position.set(0,.62,0); band.rotation.z=.22; body.add(band);
+  }
 
   // Optional bike/scooter mount
   const rideGroup = new THREE.Group();
@@ -333,7 +343,7 @@ export function createHouseModel(
     const plankMat = new THREE.MeshStandardMaterial({ color: '#785a40', roughness: 0.95 });
     for (let i = -1.2; i <= 1.2; i += 0.6) {
       const strip = new THREE.Mesh(new THREE.BoxGeometry(width + 0.08, 0.08, depth + 0.08), plankMat);
-      strip.position.y = 1.65 + i * 0.5;
+      strip.position.y = 1.65 + i * 0.5; strip.scale.z=.035; strip.position.z=-depth/2;
       group.add(strip);
     }
     const patch = new THREE.Mesh(
@@ -345,12 +355,8 @@ export function createHouseModel(
     group.add(patch);
   }
 
-  // Main ground floor volume
-  const mainBox = new THREE.Mesh(new THREE.BoxGeometry(width, floorH, depth), wallMat);
-  mainBox.position.y = 0.28 + floorH / 2;
-  mainBox.castShadow = true;
-  mainBox.receiveShadow = true;
-  group.add(mainBox);
+  // Main floor with a genuine front entry opening.
+  doorwayShell(group,width,floorH,depth,.28,wallMat,1.12,2.0);
 
   // Second storey for tier >= 2
   if (tier >= 2) {
@@ -441,19 +447,8 @@ export function createHouseModel(
   pRight.castShadow = true;
   group.add(pLeft, pRight);
 
-  // Front door with jamb
-  const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(1.32, 2.15, 0.18), trimMat);
-  doorFrame.position.set(0, 0.28 + 1.07, depth / 2 + 0.04);
-  const door = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.98, 0.2), woodMat);
-  door.position.set(0, 0.28 + 0.99, depth / 2 + 0.08);
-  group.add(doorFrame, door);
-
-  const knob = new THREE.Mesh(
-    new THREE.SphereGeometry(0.06, 8, 8),
-    new THREE.MeshStandardMaterial({ color: '#e6be63', metalness: 0.9, roughness: 0.2 }),
-  );
-  knob.position.set(0.36, 0.28 + 0.98, depth / 2 + 0.2);
-  group.add(knob);
+  // Hinged front door and frame.
+  addHingedDoor(group,1.05,1.98,.28,depth/2+.08,woodMat,trimMat);
 
   // Ground floor windows
   const wLeft = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.15, 0.16), windowMat);

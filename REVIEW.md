@@ -1,0 +1,18 @@
+# Taman Life – Kehidupan Jiran Cilik | Neighbourhood & Family review
+
+## Changes
+- Original 3D neighbourhood, moving yellow bus, economic tiers and existing events retained.
+- Start a new life at age 0, carried by Ibu; toddler in stroller; independent movement from age 4. The clock begins paused: press +1 Thn or select 1× / 2×. Newborn care activities are on Hari Ini.
+- Cars, a marked taxi and two cycling children move on offset routes.
+- Community > Keluarga includes spouse cards with per-spouse childbirth and divorce controls. Married households follow the husband's house. After divorce and remarriage, adult residents walk to their new entrances; child's other-parent identity is retained.
+- Babies are carried by their mother, toddlers ride in strollers, children walk to appropriate neighbourhood destinations. Route planning detours around building footprints, and house doors swing open at entry/exit.
+- Hospital (new), classroom, library and home interiors. Select the location, enter through the front door, use WASD or click the floor inside. Click a library book (or Baca Buku), school books/desks (or Belajar), or the hospital registration counter (or Rawatan). Keluar walks through the door before returning to the neighbourhood.
+- Rejection now preserves the current life, including age, money and home; happiness/stress change and another match is possible. Community > Kenalan Online creates fictional, local-only adult contacts, with chat, dating and proposal. An online profile enters the physical neighbourhood only when the proposal is accepted.
+- Current game has no change to main/live deployment.
+- The public reference game's life-stage and deliberate progression inspired the design; no reference assets or code were copied.
+
+## Run / test
+Use the repository's existing Bun lockfile with Bun if available; alternatively npm install --legacy-peer-deps --no-audit --no-fund. Run npm run dev, npm run lint, and node --import tsx --test src/game/lifeSim.test.ts src/game/household.test.ts. Build with npm run build.
+ 
+## Cloudflare
+The version includes a static-assets Wrangler configuration for the existing Worker name `taman-life`. Review the branch and existing Worker settings/build configuration before merging or deploying. `dist` is the build output. No worker database, paid binding, external AI key or paid plan is needed for this game. If configuring Workers Builds, use the existing source branch and build command, and verify the Worker names match and the deployment target is correct. Do not overwrite production until review is approved. Use Cloudflare's preview deployment option rather than creating a new domain.

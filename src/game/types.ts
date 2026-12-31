@@ -11,6 +11,8 @@ export type SchoolType =
   | 'asrama';
 
 export type LifeStage =
+  | 'baby'
+  | 'toddler'
   | 'child'
   | 'teen'
   | 'uni'
@@ -23,7 +25,7 @@ export type RideType = 'none' | 'bike' | 'scooter';
 
 export type PetSpecies = 'cat' | 'dog';
 export type FarmSpecies = 'cow' | 'goat';
-export type InteriorKind = 'home' | 'neighbour' | 'school' | 'library' | 'jail' | 'court';
+export type InteriorKind = 'home' | 'neighbour' | 'school' | 'library' | 'hospital' | 'jail' | 'court';
 
 export interface NeighborhoodPet {
   id: string;
@@ -88,6 +90,7 @@ export interface FamilyMember {
 
 export interface Spouse {
   id: string;
+  neighbourId?: string;
   name: string;
   gender: Gender;
   age: number;
@@ -117,6 +120,8 @@ export interface Child {
   gender: Gender;
   age: number;
   motherOrFatherName: string;
+  parentId?: string;
+  otherParentNeighbourId?: string;
   skinTone: string;
   outfitColor: string;
   hairColor: string;
@@ -144,6 +149,8 @@ export interface Neighbour {
   routine: 'bus' | 'gerai' | 'library' | 'school' | 'park' | 'police' | 'court' | 'masjid' | 'home' | 'stall' | 'shop';
   talksThisYear: number;
   houseDoorId?: string;
+  onlineOnly?: boolean; // fictional contact, hidden from the 3D world until marriage
+  proposalRetryAge?: number;
 }
 
 export interface HouseDef {

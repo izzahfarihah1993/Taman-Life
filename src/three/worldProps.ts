@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import {addHingedDoor, doorwayShell} from './door';
+import {createCutePerson} from './models';
 import type { InteriorKind } from '../game/types';
 import type { WorldTextures } from './textures';
 
@@ -44,16 +46,8 @@ export function createSchoolBuilding(textures: WorldTextures): THREE.Group {
   base.receiveShadow = true;
   g.add(base);
 
-  const body = new THREE.Mesh(new THREE.BoxGeometry(10.6, 4.6, 5.4), wallMat);
-  body.position.y = 2.6;
-  body.castShadow = true;
-  body.receiveShadow = true;
-  g.add(body);
-
-  const stripe = new THREE.Mesh(new THREE.BoxGeometry(10.7, 0.5, 5.5), trimMat);
-  stripe.position.y = 2.5;
-  g.add(stripe);
-
+  doorwayShell(g,10.6,4.6,5.4,.3,wallMat,2.2,2.3);
+  const stripe=new THREE.Mesh(new THREE.BoxGeometry(10.7,.35,.12),trimMat);stripe.position.set(0,2.85,2.72);g.add(stripe);
   const roof = new THREE.Mesh(new THREE.ConeGeometry(8.1, 2.3, 4), roofMat);
   roof.rotation.y = Math.PI / 4;
   roof.scale.set(1.06, 1, 0.58);
@@ -61,10 +55,7 @@ export function createSchoolBuilding(textures: WorldTextures): THREE.Group {
   roof.castShadow = true;
   g.add(roof);
 
-  // Double front doors
-  const door = new THREE.Mesh(new THREE.BoxGeometry(2.1, 2.2, 0.18), trimMat);
-  door.position.set(0, 1.4, 2.75);
-  g.add(door);
+  addHingedDoor(g,2.1,2.2,.3,2.75,trimMat,trimMat);
 
   // Windows
   for (const wx of [-3.6, -2.0, 2.0, 3.6]) {
@@ -96,12 +87,7 @@ export function createLibraryBuilding(): THREE.Group {
   const woodMat = new THREE.MeshStandardMaterial({ color: '#8a5d3b', roughness: 0.72 });
   const winMat = new THREE.MeshStandardMaterial({ color: '#a2d2df', roughness: 0.14, metalness: 0.35 });
 
-  const main = new THREE.Mesh(new THREE.BoxGeometry(8.6, 4.2, 5.4), wallMat);
-  main.position.y = 2.1;
-  main.castShadow = true;
-  main.receiveShadow = true;
-  g.add(main);
-
+  doorwayShell(g,8.6,4.2,5.4,0,wallMat,1.7,2.35);
   const roof = new THREE.Mesh(new THREE.BoxGeometry(9.4, 0.6, 6.2), roofMat);
   roof.position.y = 4.45;
   roof.castShadow = true;
@@ -118,15 +104,24 @@ export function createLibraryBuilding(): THREE.Group {
     g.add(w);
   }
 
-  const door = new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.3, 0.2), woodMat);
-  door.position.set(0, 1.15, 2.74);
-  g.add(door);
+  addHingedDoor(g,1.6,2.3,0,2.74,woodMat,woodMat);
 
   const sign = makeSignBoard('PERPUSTAKAAN', '#38634d', '#fff8e7', 4.0, 0.82);
   sign.position.set(0, 3.65, 2.82);
   g.add(sign);
 
   return g;
+}
+
+export function createHospitalBuilding(): THREE.Group {
+ const g=new THREE.Group(),wall=new THREE.MeshStandardMaterial({color:'#edf7f5',roughness:.82}),teal=new THREE.MeshStandardMaterial({color:'#368e99'}),glass=new THREE.MeshStandardMaterial({color:'#86c6d7',roughness:.3});
+ doorwayShell(g,8.8,4.4,5.6,0,wall,2.1,2.4);
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(9.2,.4,6),teal);roof.position.y=4.6;g.add(roof);
+ for(const x of [-2.9,2.9]){const w=new THREE.Mesh(new THREE.BoxGeometry(1.8,1.7,.14),glass);w.position.set(x,2,2.83);g.add(w);}
+ addHingedDoor(g,2,2.3,0,2.86,teal,teal);
+ const sign=makeSignBoard('HOSPITAL HARMONI','#267f8a','#fff9ee',5,.85);sign.position.set(0,3.6,2.94);g.add(sign);
+ for(const [w,h] of [[.24,.9],[.9,.24]]){const cross=new THREE.Mesh(new THREE.BoxGeometry(w,h,.12),new THREE.MeshStandardMaterial({color:'#c64c52'}));cross.position.set(0,4.95,2.35);g.add(cross);}
+ return g;
 }
 
 export function createShoplotRow(): THREE.Group {
@@ -582,12 +577,12 @@ export function createFarmAnimalModel(
   return g;
 }
 
-export function createInteriorRoom(kind: InteriorKind, houseTier = 1): THREE.Group {
+export function createInteriorRoom(kind: InteriorKind, houseTier = 1, textures?: WorldTextures): THREE.Group {
   const g = new THREE.Group();
   const floorCol =
-    kind === 'jail' ? '#6e7378' : kind === 'school' ? '#c8b89a' : kind === 'library' ? '#9e7550' : kind === 'court' ? '#7a5a3a' : houseTier === 0 ? '#785a3e' : '#d6b992';
+    kind === 'hospital' ? '#b6d9d7' : kind === 'jail' ? '#6e7378' : kind === 'school' ? '#c8b89a' : kind === 'library' ? '#9e7550' : kind === 'court' ? '#7a5a3a' : houseTier === 0 ? '#785a3e' : '#d6b992';
   const wallCol =
-    kind === 'jail' ? '#9ea4ab' : kind === 'school' ? '#e8f0f2' : kind === 'library' ? '#f2ebd9' : kind === 'court' ? '#f0e7d6' : houseTier === 0 ? '#9c8669' : '#f7f1e6';
+    kind === 'hospital' ? '#f2faf9' : kind === 'jail' ? '#9ea4ab' : kind === 'school' ? '#e8f0f2' : kind === 'library' ? '#f2ebd9' : kind === 'court' ? '#f0e7d6' : houseTier === 0 ? '#9c8669' : '#f7f1e6';
 
   const floor = new THREE.Mesh(
     new THREE.BoxGeometry(12, 0.25, 10),
@@ -606,6 +601,28 @@ export function createInteriorRoom(kind: InteriorKind, houseTier = 1): THREE.Gro
   rightWall.position.set(6.0, 2.2, 0);
   g.add(backWall, leftWall, rightWall);
 
+  // The room front is cut away for a playable dollhouse view with a real exit doorway.
+  const exitFrame=new THREE.Group(); exitFrame.position.set(0,0,4.68);g.add(exitFrame);
+  addHingedDoor(exitFrame,1.25,2.15,0,0,new THREE.MeshStandardMaterial({color:'#946b4d'}),wallMat);
+  exitFrame.userData.doorPivot.rotation.y=-Math.PI/2;g.userData.exitPivot=exitFrame.userData.doorPivot;
+  const exitSign=makeSignBoard('KELUAR','#3d6251','#fff8ea',1.6,.36);exitSign.position.set(0,2.45,4.65);g.add(exitSign);
+  const box=(w:number,h:number,d:number,x:number,y:number,z:number,color:string,action?:string)=>{
+    const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color,roughness:.78}));m.position.set(x,y,z);m.castShadow=true;
+    if(action)m.userData.interiorAction=action;g.add(m);return m;
+  };
+  const person=(x:number,z:number,age:number,color:string,heading:number,seated=false)=>{
+    if(!textures)return;
+    const p=createCutePerson({gender:age<18?'guy':'girl',age,skinTone:'#d6a477',outfitColor:color,hairColor:'#4d3328',shadowTex:textures.contactShadow});
+    p.root.position.set(x,seated?.26:0,z);p.root.rotation.y=heading;
+    if(seated){p.body.scale.y*=.8;p.leftFoot.position.z=.44;p.rightFoot.position.z=.44;}
+    g.add(p.root);
+  };
+  const chair=(x:number,z:number,color='#56858c',facing=0)=>{
+    const base=new THREE.Group();base.position.set(x,0,z);base.rotation.y=facing;
+    for(const [w,h,d,yy,zz] of [[.62,.22,.64,.37,0],[.62,.56,.13,.7,-.28],[.09,.38,.09,.19,-.23],[.09,.38,.09,.19,.23]]){
+      const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color,roughness:.85}));m.position.set(0,yy,zz);base.add(m);
+    }g.add(base);
+  };
   // Furniture per interior kind
   if (kind === 'jail') {
     const barMat = new THREE.MeshStandardMaterial({ color: '#2b3036', metalness: 0.85, roughness: 0.25 });
@@ -618,29 +635,37 @@ export function createInteriorRoom(kind: InteriorKind, houseTier = 1): THREE.Gro
     bed.position.set(-3.4, 0.225, -3.4);
     g.add(bed);
   } else if (kind === 'school') {
-    const board = new THREE.Mesh(new THREE.BoxGeometry(5.8, 2.1, 0.14), new THREE.MeshStandardMaterial({ color: '#2a5941', roughness: 0.85 }));
-    board.position.set(0, 2.4, -4.75);
-    g.add(board);
-    const deskMat = new THREE.MeshStandardMaterial({ color: '#9c7146', roughness: 0.72 });
-    for (const dx of [-3.0, 0, 3.0]) {
-      for (const dz of [-1.2, 1.5]) {
-        const d = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.72, 1.0), deskMat);
-        d.position.set(dx, 0.36, dz);
-        d.castShadow = true;
-        g.add(d);
-      }
+    const board=box(5.8,2.1,.14,0,2.4,-4.75,'#2a5941','study_school');
+    const chalk=makeSignBoard('JOM BELAJAR','#2a5941','#fff8e7',3.6,.55);chalk.position.set(0,2.6,-4.6);g.add(chalk);
+    box(2.1,.84,.8,3.4,.42,-3.5,'#986f46');person(-2.8,-3.3,35,'#a85f78',0);
+    for(const dx of [-3.2,0,3.2])for(const dz of [-1.5,.75]){
+      box(1.6,.68,.86,dx,.34,dz,'#ad8358','study_school');
+      box(.46,.07,.34,dx,.73,dz,'#eec878','study_school');
+      chair(dx,dz+.85,'#7f9ba5',Math.PI);
+      person(dx,dz+.85,9,dx===0?'#436d9a':'#71869e',Math.PI,true);
     }
   } else if (kind === 'library') {
-    const shelfMat = new THREE.MeshStandardMaterial({ color: '#6b472b', roughness: 0.75 });
-    for (const sx of [-4.2, -1.4, 1.4, 4.2]) {
-      const s = new THREE.Mesh(new THREE.BoxGeometry(2.0, 3.2, 0.7), shelfMat);
-      s.position.set(sx, 1.6, -4.2);
-      s.castShadow = true;
-      g.add(s);
+    const colors=['#c86767','#e8bf72','#557b9c','#80a885','#a789b5'];
+    for(const sx of [-4.2,-1.4,1.4,4.2]){
+      box(2,3.2,.18,sx,1.6,-4.55,'#6b472b');
+      for(const sy of [.2,1.12,2.04,2.96])box(2,.12,.78,sx,sy,-4.15,'#845a38');
+      for(let row=0;row<3;row++)for(let j=0;j<7;j++){
+        const h=.48+(j%3)*.13;const b=box(.21,h,.48,sx-.78+j*.25,.26+row*.92+h/2,-4.11,colors[(row+j)%5],'study_library');b.rotation.z=j%4===0?.12:0;
+      }
     }
-    const readTable = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.75, 1.8), new THREE.MeshStandardMaterial({ color: '#8f623c', roughness: 0.7 }));
-    readTable.position.set(0, 0.375, 0.5);
-    g.add(readTable);
+    box(3.1,.72,1.5,0,.36,.25,'#8f623c');
+    box(.7,.08,.46,0,.77,.25,'#eac26c','study_library');
+    chair(-2.1,.25,'#7e9a78',Math.PI/2);chair(2.1,.25,'#7e9a78',-Math.PI/2);
+    person(2.1,.25,17,'#c37482',-Math.PI/2,true);person(4.7,-2.4,32,'#508777',0);
+  } else if (kind === 'hospital') {
+    box(3.6,.95,1,0,.48,-3.2,'#438f99','clinic');
+    box(.5,.1,.4,.9,.99,-3.15,'#e1eeee','clinic');
+    const reception=makeSignBoard('PENDAFTARAN','#39818a','#ffffff',3.4,.66);reception.position.set(0,2.9,-4.7);g.add(reception);
+    person(0,-4.05,30,'#e0f1ed',0);
+    for(const x of [-4.4,-3.5,3.5,4.4])for(const z of [-.5,1.25])chair(x,z,'#5799a2',x<0?Math.PI/2:-Math.PI/2);
+    person(-3.5,1.25,45,'#cf9d64',Math.PI/2,true);
+    box(1.6,.45,2.3,4.2,.23,-3,'#dbe8e9');box(1.55,.15,2,4.2,.5,-3,'#7ab5b7');
+    const poster=makeSignBoard('KESIHATAN ANDA','#edf7f6','#35838a',2.6,.55);poster.position.set(3.6,2.1,-4.7);g.add(poster);
   } else if (kind === 'court') {
     const bench = new THREE.Mesh(new THREE.BoxGeometry(5.6, 1.35, 1.6), new THREE.MeshStandardMaterial({ color: '#5c3c24', roughness: 0.65 }));
     bench.position.set(0, 0.675, -3.2);

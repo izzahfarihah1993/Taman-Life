@@ -25,6 +25,7 @@ import {
   interactFarmAnimal,
   interactNeighbour,
   loadBestRecord,
+  meetOnline,
   openLawyerCaseEvent,
   petAnimal,
   plantCrop,
@@ -83,7 +84,7 @@ export default function App() {
   const [phase, setPhase] = useState<GamePhase>('title');
   const [life, setLife] = useState<LifeState>(() => createInitialLife('girl'));
   const [best, setBest] = useState<BestRecord>(() => loadBestRecord());
-  const [timeSpeed, setTimeSpeed] = useState<0 | 1 | 2>(1);
+  const [timeSpeed, setTimeSpeed] = useState<0 | 1 | 2>(0);
   const [muted, setMuted] = useState(false);
   const [nearby, setNearby] = useState<NearbyInteractable | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -126,6 +127,17 @@ export default function App() {
     const container = canvasMountRef.current;
     if (!container) return;
     const world = new TamanWorld(container, {
+      onInteriorAction: (action) => {
+        commitLife((d) => {
+          const kind=d.insideInterior?.kind;
+          if(action==='clinic' && kind==='hospital') {
+            const result=doHealthyActivity(d,'clinic');d.lastToast=result.message;
+          } else if((action==='study_school'&&kind==='school')||(action==='study_library'&&kind==='library')) {
+            const result=visitLandmarkAction(d,d.insideInterior!.label,action);d.lastToast=result.message;
+          }
+          sound.playClick();
+        });
+      },
       onNearbyChange: (n) => {
         setNearby(n);
         if (!n) {
@@ -174,7 +186,7 @@ export default function App() {
       const fresh = createInitialLife(g);
       lifeRef.current = fresh;
       setLife(fresh);
-      setTimeSpeed(1);
+      setTimeSpeed(0);
       setActiveTab('life');
       setDockOpen(true);
       setMenuOpen(false);
@@ -322,6 +334,7 @@ export default function App() {
             setMenuOpen(false);
             worldRef.current?.walkToInteractable(kind, id);
           }}
+          onMeetOnline={()=>commitLife(d=>{const res=meetOnline(d);d.lastToast=res.message;if(res.ok)sound.playTalk();else sound.playBad();})}
           onFocusNeighbour={(id) => {
             commitLife((d) => {
               d.activeFocusNeighbourId = id;
@@ -556,27 +569,17 @@ export default function App() {
           }}
           onEnterInterior={(kind: InteriorKind, label: string, neighbourId?: string) => {
             setMenuOpen(false);
-            commitLife((d) => {
-              const res = enterInterior(d, kind, label, neighbourId);
-              if (res.ok) {
-                sound.playClick();
-              } else {
-                d.lastToast = res.message;
-                sound.playBad();
-              }
-            });
+            const trial=cloneState(lifeRef.current);
+            const res=enterInterior(trial,kind,label,neighbourId);
+            if(!res.ok){commitLife(d=>{d.lastToast=res.message;});sound.playBad();return;}
+            const enter=()=>{setDockOpen(false);commitLife(d=>{enterInterior(d,kind,label,neighbourId);sound.playClick();});};
+            if(worldRef.current)worldRef.current.requestEntrance(kind,neighbourId,enter);else enter();
           }}
           onExitInterior={() => {
             setMenuOpen(false);
-            commitLife((d) => {
-              if (d.jail.inJail) {
-                d.lastToast = 'Anda masih ditahan di dalam lokap!';
-                sound.playBad();
-                return;
-              }
-              exitInterior(d);
-              sound.playClick();
-            });
+            if(lifeRef.current.jail.inJail){commitLife(d=>{d.lastToast='Anda masih ditahan di dalam lokap!';});sound.playBad();return;}
+            const leave=()=>{setDockOpen(true);commitLife(d=>{exitInterior(d);sound.playClick();});};
+            if(worldRef.current)worldRef.current.requestExit(leave);else leave();
           }}
           onLandmarkAction={(landmark, action) => {
             commitLife((d) => {

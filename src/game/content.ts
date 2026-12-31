@@ -588,6 +588,8 @@ export const EDUCATION_LABEL_BM: Record<JobDef['minEducation'], string> = {
 };
 
 export const STAGE_LABEL_BM = {
+  baby: 'Bayi',
+  toddler: 'Anak kecil',
   child: 'Kanak-kanak',
   teen: 'Remaja',
   uni: 'Pelajar Uni',

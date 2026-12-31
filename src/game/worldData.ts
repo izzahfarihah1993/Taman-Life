@@ -8,6 +8,7 @@ export type LandmarkId =
   | 'bus_stand'
   | 'school'
   | 'library'
+  | 'hospital'
   | 'masjid'
   | 'police'
   | 'court'
@@ -135,6 +136,19 @@ export const WORLD_LANDMARKS: Record<LandmarkId, LandmarkDef> = {
     color: '#5a7f6c',
     desc: 'Masuk ruang bacaan sunyi untuk naikkan IQ & markah SPM dengan pantas.',
   },
+  hospital: {
+    id: 'hospital',
+    name: 'Hospital Taman Harmoni',
+    shortName: 'Hospital',
+    category: 'komuniti',
+    pos: [1, -14],
+    doorPos: [1, -9.5],
+    radius: 3.4,
+    hasInterior: true,
+    busStop: true,
+    color: '#278e99',
+    desc: 'Masuk ke ruang menunggu, jumpa petugas dan dapatkan rawatan.',
+  },
   masjid: {
     id: 'masjid',
     name: 'Masjid Al-Harmoni',
@@ -202,6 +216,7 @@ export const BUS_DESTINATIONS: LandmarkId[] = [
   'bus_stand',
   'school',
   'library',
+  'hospital',
   'shoplot',
   'masjid',
   'police',
