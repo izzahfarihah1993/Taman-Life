@@ -38,7 +38,7 @@ export function EventModal({ event, age, onChoose }: EventModalProps) {
     >
       <div
         key={event.id}
-        className="animate-pop-in w-full max-w-2xl rounded-[28px] border-2 border-[#e3d2b8] bg-[#fffaf0] p-6 text-[#382c21] shadow-[0_24px_60px_rgba(32,24,18,0.32)]"
+        className="game-modal-panel animate-pop-in w-full max-w-2xl rounded-[28px] border-2 border-[#e3d2b8] bg-[#fffaf0] p-6 text-[#382c21] shadow-[0_24px_60px_rgba(32,24,18,0.32)]"
       >
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">

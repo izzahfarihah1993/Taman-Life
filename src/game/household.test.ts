@@ -3,12 +3,11 @@ import test from 'node:test';
 import {createInitialLife,advanceOneYear,haveChild,divorceSpouse,proposeToNeighbour,enterInterior,visitLandmarkAction,meetOnline,interactNeighbour,startDating} from './lifeSim';
 import {childCaregiver,childMobility,playerHome,spouseHome} from './household';
 import {route,clear} from '../three/navigation';
-test('birth begins at age zero, then stroller and independent childhood',()=>{
+test('player begins at age seven in school while their future children retain baby and stroller stages',()=>{
  const life=createInitialLife('girl',()=>.2,'M40');
- assert.equal(life.age,0);assert.equal(life.stage,'baby');
- advanceOneYear(life,()=>.99);assert.equal(life.age,1);assert.equal(life.stage,'toddler');
- life.activeEvent=null;for(let i=0;i<3;i++){advanceOneYear(life,()=>.99);life.activeEvent=null;}
- assert.equal(life.age,4);assert.equal(life.stage,'child');assert.equal(childMobility(0),'carried');assert.equal(childMobility(1),'stroller');assert.equal(childMobility(4),'walking');
+ assert.equal(life.age,7);assert.equal(life.stage,'child');assert.match(life.log[0].text,/Tahun 1/);
+ advanceOneYear(life,()=>.99);assert.equal(life.age,8);assert.equal(life.stage,'child');
+ assert.equal(childMobility(0),'carried');assert.equal(childMobility(1),'stroller');assert.equal(childMobility(4),'walking');
 });
 function marriage(gender:'guy'|'girl'){
  const life=createInitialLife(gender,()=>.2,'M40');life.age=30;life.stage='adult';life.neighbours.forEach(n=>{n.age+=30;n.isKid=false;n.isTeen=false;});

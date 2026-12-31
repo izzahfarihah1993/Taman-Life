@@ -14,7 +14,7 @@ export function PauseModal({ onResume, onRestart, onTitle }: PauseModalProps) {
       aria-modal="true"
       aria-label="Jeda"
     >
-      <div className="animate-pop-in w-full max-w-sm rounded-[26px] border-2 border-[#e3d2b8] bg-[#fffaf0] p-6 text-center shadow-[0_20px_50px_rgba(32,24,18,0.28)]">
+      <div className="game-modal-panel animate-pop-in w-full max-w-sm rounded-[26px] border-2 border-[#e3d2b8] bg-[#fffaf0] p-6 text-center shadow-[0_20px_50px_rgba(32,24,18,0.28)]">
         <h2 className="font-display text-2xl font-extrabold text-[#33271c]">Jeda</h2>
         <p className="mt-1 text-sm text-[#6e5a46]">Menarik nafas tenang sebentar di taman.</p>
         <div className="mt-5 flex flex-col gap-2.5">
@@ -71,7 +71,7 @@ export function EndModal({ summary, best, onRespawn, onTitle }: EndModalProps) {
       aria-modal="true"
       aria-labelledby="end-modal-title"
     >
-      <div className="animate-pop-in w-full max-w-md rounded-[26px] border-2 border-[#e3d2b8] bg-[#fffaf0] p-6 text-[#33271c] shadow-[0_24px_60px_rgba(28,20,14,0.34)]">
+      <div className="game-modal-panel animate-pop-in w-full max-w-md rounded-[26px] border-2 border-[#e3d2b8] bg-[#fffaf0] p-6 text-[#33271c] shadow-[0_24px_60px_rgba(28,20,14,0.34)]">
         <div
           className="text-xs font-bold tracking-wider uppercase"
           style={{ color: accent }}

@@ -316,9 +316,9 @@ export function createInitialLife(
     skinTone,
     outfitColor,
     hairColor,
-    age: 0,
+    age: 7,
     yearProgress: 0,
-    stage: 'baby',
+    stage: 'child',
     bracket,
     familySize,
     birthOrder,
@@ -411,13 +411,13 @@ export function createInitialLife(
 
   addLog(
     state,
-    `Lahir sebagai ${birthOrderLabel.toLowerCase()} dalam keluarga ${bracket} — Ayah: ${fatherJob}, Ibu: ${motherJob}.`,
+    `Membesar sebagai ${birthOrderLabel.toLowerCase()} dalam keluarga ${bracket} — Ayah: ${fatherJob}, Ibu: ${motherJob}.`,
     'milestone',
   );
-  addLog(state, 'Bayi baru lahir! Ibu dan Ayah menjaga anda.', 'good');
+  addLog(state, `Selamat datang ke Tahun 1! Umur 7 tahun, bersekolah di ${schoolLabel}.`, 'good');
   // A generation of neighbours grows up alongside the player.
   for(let i=0;i<12;i++){
-    const peer=createCommunityPerson(state,i%2===0?'girl':'guy',4+i%5,false,rng);
+    const peer=createCommunityPerson(state,i%2===0?'girl':'guy',6+i%5,false,rng);
     state.neighbours.push(peer);
   }
 

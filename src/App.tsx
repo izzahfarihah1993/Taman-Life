@@ -4,6 +4,7 @@ import { EventModal } from './components/EventModal';
 import { HudOverlay, type DockTab } from './components/HudOverlay';
 import { TitleScreen } from './components/TitleScreen';
 import { sound } from './game/audio';
+import {isTyping} from './three/cameraGesture';
 import {tryForBaby,adoptOutChild,marryAdultChild} from './game/lifeCycle';
 import {openTamanMoment} from './game/tamanMoments';
 import { connectCatalogue } from './game/matchCatalogue';
@@ -162,8 +163,9 @@ export default function App() {
               setLife(next);
             }
           }
-          // Automatically pop up the 2-row animated interaction card menu when walking near an entity
-          setMenuOpen(true);
+          // On small/touch screens, show the manual interaction button rather than crowding the view.
+          const touch=window.matchMedia('(pointer: coarse)').matches||window.innerWidth<768;
+          setMenuOpen(!touch);
         }
       },
       onArriveInteractable: (n) => {
@@ -199,7 +201,7 @@ export default function App() {
       setTimeSpeed(0);
       setActiveTab('life');
       setJodohRequest(0);setMemorialRequest(0);
-      setDockOpen(true);
+      setDockOpen(!(window.matchMedia('(pointer: coarse)').matches&&window.innerWidth>window.innerHeight&&window.innerHeight<=520));
       setMenuOpen(false);
       setNearby(null);
       setPhase('playing');
@@ -211,6 +213,14 @@ export default function App() {
     },
     [selectedGender],
   );
+
+  // Leave a clear world view when a handheld first rotates to a short landscape screen.
+  useEffect(()=>{
+    const isShortLandscape=()=>window.matchMedia('(pointer: coarse)').matches&&window.innerWidth>window.innerHeight&&window.innerHeight<=520;
+    let wasShort=isShortLandscape();
+    const onResize=()=>{const short=isShortLandscape();if(short&&!wasShort&&phaseRef.current==='playing')setDockOpen(false);wasShort=short;};
+    window.addEventListener('resize',onResize);return ()=>window.removeEventListener('resize',onResize);
+  },[]);
 
   // ?autostart=1 support
   useEffect(() => {
@@ -246,6 +256,7 @@ export default function App() {
   // Global keyboard shortcuts
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if(isTyping(e.target))return;
       const k = e.key.toLowerCase();
       if (phaseRef.current === 'title' && (e.key === 'Enter' || e.key === ' ')) {
         e.preventDefault();
@@ -281,7 +292,7 @@ export default function App() {
   }, [startNewLife, menuOpen]);
 
   return (
-    <main className="relative h-screen w-screen overflow-hidden bg-[#cbe3ef]">
+    <main className="game-viewport relative overflow-hidden bg-[#cbe3ef]">
       <div
         ref={canvasMountRef}
         data-testid="taman-canvas"
@@ -309,6 +320,10 @@ export default function App() {
           menuOpen={menuOpen}
           activeTab={activeTab}
           dockOpen={dockOpen}
+          onRotateCamera={direction=>worldRef.current?.rotateCamera(direction)}
+          onZoomCamera={direction=>worldRef.current?.zoomCamera(direction)}
+          onResetCamera={()=>worldRef.current?.resetCamera()}
+          onMoveDirection={(direction,pressed)=>worldRef.current?.setVirtualMove(direction,pressed)}
           onSetTab={(t) => {
             sound.playClick();
             setActiveTab(t);

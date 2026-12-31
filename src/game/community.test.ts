@@ -8,7 +8,7 @@ test('26 initial residents including diverse peers age into adult roles; new loc
  assert.equal(new Set(life.neighbours.map(n=>n.id)).size,26);
  assert.equal(new Set(life.neighbours.map(n=>n.name)).size,26);
  assert.equal(life.neighbours.filter(n=>n.generatedResident).length,12);
- for(let i=0;i<24;i++){advanceOneYear(life,()=>.99);life.activeEvent=null;}
+ for(let i=0;i<17;i++){advanceOneYear(life,()=>.99);life.activeEvent=null;}
  assert.equal(life.age,24);
  const locals=life.neighbours.filter(n=>n.generatedResident);
  assert.ok(locals.every(n=>n.age>=18&&n.role!=='Budak Taman'&&n.role!=='Pelajar Sekolah'));

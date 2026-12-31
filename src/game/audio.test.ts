@@ -10,6 +10,7 @@ test('every game sound uses quiet rounded notes rather than sharp treble',()=>{
  }
  assert.ok(SOFT_CUES.step.notes[0].level<SOFT_CUES.click.notes[0].level);
  assert.ok(SOFT_CUES.talk.cooldown>=.3);
+ assert.ok(new Set(Object.values(SOFT_CUES).flatMap(c=>c.notes.map(n=>n.timbre))).size>=4);
 });
 test('nasi lemak map description does not expose the family-income branch',()=>{
  const lm=WORLD_LANDMARKS.nasi_lemak;assert.doesNotMatch(lm.desc,/B40|ibu|jika/i);assert.match(lm.desc,/nasi lemak/i);

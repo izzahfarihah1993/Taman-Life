@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { sound } from '../game/audio';
 import {createAirplane,positionFlyover} from './airplane';
+import {CameraGesture,boundedZoom,boundedPitch,isTyping} from './cameraGesture';
 import {createCemetery,syncCemetery} from './cemetery';
 import {childCaregiver,childMobility,homePoint,neighbourHome,playerHome,spouseHome} from '../game/household';
 import {route,nearestOpen,type Point,type Rect} from './navigation';
@@ -216,10 +217,8 @@ export class TamanWorld {
   private playerRing: THREE.Mesh | null = null;
   private interactRing: THREE.Mesh | null = null;
   private pendingAutoOpen: { kind: NearbyInteractable['kind']; id: string } | null = null;
-  private dragging = false;
-  private dragStartX = 0;
-  private dragMoved = false;
-  private lastPointerX = 0;
+  private gesture=new CameraGesture();
+  private virtualKeys=new Set<string>();
 
   private raycaster = new THREE.Raycaster();
   private pointerNdc = new THREE.Vector2();
@@ -260,6 +259,8 @@ export class TamanWorld {
     this.renderer.domElement.style.display = 'block';
     this.renderer.domElement.style.width = '100%';
     this.renderer.domElement.style.height = '100%';
+    this.renderer.domElement.style.touchAction='none';
+    this.renderer.domElement.style.userSelect='none';
     container.appendChild(this.renderer.domElement);
 
     this.scene = new THREE.Scene();
@@ -273,7 +274,7 @@ export class TamanWorld {
 
     const w = container.clientWidth || 1280;
     const h = container.clientHeight || 720;
-    this.camera = new THREE.PerspectiveCamera(44, w / h, 0.2, 200);
+    this.camera = new THREE.PerspectiveCamera(w/h<.8?54:44, w / h, 0.2, 200);
     this.camera.position.set(14, 12, 22);
     this.camera.lookAt(0, 1.5, 0);
 
@@ -602,13 +603,15 @@ export class TamanWorld {
 
   public setPhase(phase: GamePhase): void {
     this.phase = phase;
+    if(phase!=='playing'){this.gesture.reset();this.virtualKeys.clear();this.keys.clear();}
     if (phase === 'playing' && this.playerRig) {
       this.playerRig.root.visible = true;
     }
   }
 
   public resetPlayerPosition(): void {
-    this.playerPos.set(0, 0, 7.8);
+    this.playerPos.set(0, 0, 5.6);
+    this.resetCamera();
     this.portal=null;this.routePoints=[];this.routeGoal=null;
     this.savedOutdoorPos.copy(this.playerPos);
     this.playerHeading = 0;
@@ -944,6 +947,16 @@ export class TamanWorld {
     return this.pendingAutoOpen !== null;
   }
 
+  public rotateCamera(direction:-1|1){
+    this.camYaw+=direction*Math.PI/5;if(this.interiorGroup.visible)this.camYaw=THREE.MathUtils.clamp(this.camYaw,-.85,.85);
+  }
+  public zoomCamera(direction:-1|1){this.camDist=boundedZoom(this.camDist,direction===-1?.83:1.20);}
+  public resetCamera(){this.camYaw=.24;this.camPitch=.5;this.camDist=this.camera.aspect<.8?19:15.6;}
+  public setVirtualMove(direction:'up'|'down'|'left'|'right',pressed:boolean){
+    const map={up:'arrowup',down:'arrowdown',left:'arrowleft',right:'arrowright'} as const;
+    if(pressed)this.virtualKeys.add(map[direction]);else this.virtualKeys.delete(map[direction]);
+  }
+  private isPressed(key:string){return this.keys.has(key)||this.virtualKeys.has(key);}
   private bindEvents(): void {
     const dom = this.renderer.domElement;
     window.addEventListener('keydown', this.onKeyDown);
@@ -953,36 +966,40 @@ export class TamanWorld {
     dom.addEventListener('pointerdown', this.onPointerDown);
     window.addEventListener('pointermove', this.onPointerMove);
     window.addEventListener('pointerup', this.onPointerUp);
+    window.addEventListener('pointercancel', this.onPointerCancel);
+    dom.addEventListener('lostpointercapture',this.onPointerCancel);
     dom.addEventListener('wheel', this.onWheel, { passive: true });
     dom.addEventListener('webglcontextlost', this.onContextLost);
   }
 
   private onKeyDown = (e: KeyboardEvent) => {
+    if(isTyping(e.target))return;
     const k = e.key.toLowerCase();
     if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
     this.keys.add(k);
   };
   private onKeyUp = (e: KeyboardEvent) => this.keys.delete(e.key.toLowerCase());
-  private onBlur = () => this.keys.clear();
+  private onBlur = () => {this.keys.clear();this.virtualKeys.clear();this.gesture.reset();};
 
-  private onPointerDown = (e: PointerEvent) => {
-    if (this.phase !== 'playing') return;
-    this.dragging = true;
-    this.dragMoved = false;
-    this.dragStartX = e.clientX;
-    this.lastPointerX = e.clientX;
+  private onPointerDown = (e:PointerEvent)=>{
+    if(this.phase!=='playing'||(e.pointerType==='mouse'&&e.button!==0))return;
+    this.gesture.start(e.pointerId,{x:e.clientX,y:e.clientY});
+    try{this.renderer.domElement.setPointerCapture(e.pointerId);}catch{/* pointer already ended */}
+    if(e.pointerType==='touch')e.preventDefault();
   };
-  private onPointerMove = (e: PointerEvent) => {
-    if (!this.dragging) return;
-    const dx = e.clientX - this.lastPointerX;
-    if (Math.abs(e.clientX - this.dragStartX) > 6) this.dragMoved = true;
-    this.lastPointerX = e.clientX;
-    this.camYaw -= dx * 0.0065;
+  private onPointerMove = (e:PointerEvent)=>{
+    if(this.phase!=='playing')return;
+    const d=this.gesture.move(e.pointerId,{x:e.clientX,y:e.clientY},e.pointerType==='touch');
+    this.camYaw+=d.yaw;
+    if(this.interiorGroup.visible)this.camYaw=THREE.MathUtils.clamp(this.camYaw,-.85,.85);
+    else this.camPitch=boundedPitch(this.camPitch+d.pitch);
+    this.camDist=boundedZoom(this.camDist,d.zoomFactor);
   };
+  private onPointerCancel=(e:PointerEvent)=>{this.gesture.end(e.pointerId,true);};
   private onPointerUp = (e: PointerEvent) => {
-    if (!this.dragging) return;
-    this.dragging = false;
-    if (!this.dragMoved && this.phase === 'playing' && !this.portal) {
+    const tap=this.gesture.end(e.pointerId);
+    try{if(this.renderer.domElement.hasPointerCapture(e.pointerId))this.renderer.domElement.releasePointerCapture(e.pointerId);}catch{/* released */}
+    if(tap&&this.phase==='playing'&&!this.portal){
       const rect = this.renderer.domElement.getBoundingClientRect();
       this.pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       this.pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
@@ -1004,7 +1021,7 @@ export class TamanWorld {
     }
   };
   private onWheel = (e: WheelEvent) => {
-    this.camDist = THREE.MathUtils.clamp(this.camDist + e.deltaY * 0.012, 8.5, 28);
+    this.camDist = boundedZoom(this.camDist,Math.exp(e.deltaY*.001));
   };
   private onContextLost = (e: Event) => e.preventDefault();
 
@@ -1012,6 +1029,7 @@ export class TamanWorld {
     const w = this.container.clientWidth || 1280;
     const h = this.container.clientHeight || 720;
     this.camera.aspect = w / h;
+    this.camera.fov=this.camera.aspect<.8?54:44;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);
   }
@@ -1047,10 +1065,10 @@ export class TamanWorld {
     let moveX = 0;
     let moveZ = 0;
     if (this.phase === 'playing') {
-      const f = (this.keys.has('w') || this.keys.has('arrowup') ? 1 : 0) -
-        (this.keys.has('s') || this.keys.has('arrowdown') ? 1 : 0);
-      const r = (this.keys.has('d') || this.keys.has('arrowright') ? 1 : 0) -
-        (this.keys.has('a') || this.keys.has('arrowleft') ? 1 : 0);
+      const f = (this.isPressed('w') || this.isPressed('arrowup') ? 1 : 0) -
+        (this.isPressed('s') || this.isPressed('arrowdown') ? 1 : 0);
+      const r = (this.isPressed('d') || this.isPressed('arrowright') ? 1 : 0) -
+        (this.isPressed('a') || this.isPressed('arrowleft') ? 1 : 0);
       if(this.portal){
         const p=this.portal,delta=p.target.clone().sub(this.playerPos);delta.y=0;
         if(delta.length()<.32){
@@ -1384,8 +1402,9 @@ export class TamanWorld {
     }
 
     if (this.interiorGroup.visible) {
-      const angle=THREE.MathUtils.clamp(this.camYaw,-.58,.58);
-      _vec3A.set(Math.sin(angle)*14.8,10.4,Math.cos(angle)*14.8+1.0);
+      const angle=THREE.MathUtils.clamp(this.camYaw,-.85,.85);
+      const factor=THREE.MathUtils.clamp(this.camDist/15.6,.72,1.55);
+      _vec3A.set(Math.sin(angle)*14.8*factor,10.4*factor,Math.cos(angle)*14.8*factor+1.0);
       this.camera.position.lerp(_vec3A, 1 - Math.exp(-7 * dt));
       this.camera.lookAt(0, 1.0, -0.4);
       return;
@@ -1462,6 +1481,8 @@ export class TamanWorld {
     this.renderer.domElement.removeEventListener('pointerdown', this.onPointerDown);
     window.removeEventListener('pointermove', this.onPointerMove);
     window.removeEventListener('pointerup', this.onPointerUp);
+    window.removeEventListener('pointercancel',this.onPointerCancel);
+    this.renderer.domElement.removeEventListener('lostpointercapture',this.onPointerCancel);
     this.renderer.domElement.removeEventListener('wheel', this.onWheel);
     this.renderer.domElement.removeEventListener('webglcontextlost', this.onContextLost);
     this.textures.dispose();

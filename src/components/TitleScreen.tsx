@@ -14,7 +14,7 @@ export function TitleScreen({
   best,
 }: TitleScreenProps) {
   return (
-    <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between p-6 md:p-10">
+    <div className="title-shell pointer-events-none fixed inset-0 z-20 flex flex-col justify-between p-6 md:p-10">
       <div className="flex flex-col items-start gap-5 pt-4 md:pt-8">
         <div className="pointer-events-auto">
           <svg
@@ -127,6 +127,7 @@ export function TitleScreen({
             Mula Hidup
           </button>
 
+          <div className="text-center text-xs font-bold text-[#78634e]">Mula di umur 7 tahun · Tahun 1</div>
           {best.livesPlayed > 0 && (
             <div className="flex items-center justify-center gap-2 text-xs font-semibold text-[#5e4a38]/75 tabular-nums">
               <span>Umur Terbaik {best.bestAge}</span>
@@ -141,7 +142,7 @@ export function TitleScreen({
 
       <div className="flex justify-center">
         <p className="text-center text-xs font-semibold tracking-wide text-[#2b241d]/85 [text-shadow:0_1px_4px_rgba(255,255,255,0.85)] md:text-sm">
-          WASD / Anak Panah Gerak · Klik Tanah Jalan · Seret Pusing · E Interaksi Dekat · Esc Jeda
+          <span className="desktop-instructions">WASD / Anak Panah Gerak · Klik Tanah Jalan · Seret Pusing · E Interaksi Dekat · Esc Jeda</span><span className="touch-instructions">Ketik tanah untuk jalan · Seret jari untuk pusing · Cubit untuk zoom</span>
         </p>
       </div>
     </div>

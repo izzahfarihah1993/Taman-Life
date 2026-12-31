@@ -347,7 +347,7 @@ export function ProximityCardMenu(props: ProximityCardMenuProps) {
   return (
     <div
       key={`${target.kind}-${target.id}`}
-      className="animate-pop-in pointer-events-auto mx-auto w-full max-w-[520px] rounded-[22px] border-2 border-[#e0ccb0] bg-[#fffaf0]/97 p-2.5 shadow-[0_12px_30px_rgba(40,28,16,0.22)] sm:mx-0 sm:mr-2 sm:self-end"
+      className="taman-proximity animate-pop-in pointer-events-auto mx-auto w-full max-w-[520px] rounded-[22px] border-2 border-[#e0ccb0] bg-[#fffaf0]/97 p-2.5 shadow-[0_12px_30px_rgba(40,28,16,0.22)] sm:mx-0 sm:mr-2 sm:self-end"
       role="dialog"
       aria-label={`Interaksi ${headerTitle}`}
     >
@@ -369,7 +369,7 @@ export function ProximityCardMenu(props: ProximityCardMenuProps) {
         </button>
       </div>
 
-      <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+      <div className="proximity-grid grid grid-cols-1 gap-1.5 sm:grid-cols-2">
         {cards.map((card, idx) => {
           const Icon = card.icon;
           return (

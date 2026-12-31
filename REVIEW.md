@@ -47,3 +47,10 @@ The version includes a static-assets Wrangler configuration for the existing Wor
 - All procedural effects use short rounded low-register toy chimes, gentle envelope attacks/fades, a quiet master bus and low-pass filtering. No sharp high sparkle overtones, no repeated loud notes; rapid UI/chat clicks and footsteps are rate-limited. The mute toggle fades already scheduled effects as well.
 - Nasi lemak stall description and interaction card are neutral, without revealing the B40-specific family story mechanic. A player can still discover a fictional mother's actual job through family interactions and life events.
 - Previous gameplay unchanged; no live deployment.
+
+## V2.5 school start, touch controls and whimsical sound design
+- New player starts at age 7 (Tahun 1), walking independently, with school milestones and later teenage/adult stages unchanged. The player's future children still begin as newborns, then stroller, independent walking, adulthood and family progression.
+- Touch-friendly game viewport with safe-area spacing, tap-to-walk, one-finger swipe orbit/tilt, two-finger pinch zoom, and clear 44px camera rotation, zoom and reset buttons on phone/tablet. Optional press-and-hold directional pad; touching a menu does not move the camera. Touch walking no longer opens every nearby interaction automatically. Desktop controls remain.
+- Mobile menus and event dialogs are scrollable within the viewport, navigation wraps on narrow phones, and buttons have larger touch targets. Portrait and landscape are supported; desktop remains the same concept.
+- Whimsical original wooden plucks, soft bell partials, gentle bubble pitch glides and a tiny room echo differentiate chatting, birthday, pet and money cues. Quiet master volume and rate-limiting remain. No external music/assets.
+- Existing family, economy, matchmaking, cemetery and neighbourhood mechanics retained. Main/live unaffected.

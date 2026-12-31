@@ -22,6 +22,7 @@ import {
 import { useEffect,useState } from 'react';
 import { MatchCatalogue } from './MatchCatalogue';
 import { PersonPortrait } from './PersonPortrait';
+import {TouchControls} from './TouchControls';
 import {maritalStatus,babyRequirement,adultChildMatches} from '../game/lifeCycle';
 import {
   BRACKET_INFO,
@@ -107,6 +108,10 @@ interface HudOverlayProps {
   onConnectCatalogue:(id:string)=>void;
   jodohRequest:number;
   memorialRequest:number;
+  onRotateCamera:(direction:-1|1)=>void;
+  onZoomCamera:(direction:-1|1)=>void;
+  onResetCamera:()=>void;
+  onMoveDirection:(direction:'up'|'down'|'left'|'right',pressed:boolean)=>void;
   onTamanMoment:()=>void;
   onAdoptOut:(id:string)=>void;
   onMarryChild:(id:string,partnerId:string)=>void;
@@ -174,10 +179,11 @@ export function HudOverlay(props: HudOverlayProps) {
   };
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-10 flex flex-col justify-between p-2.5 md:p-3.5">
+    <div className="hud-shell pointer-events-none fixed inset-0 z-10 flex flex-col justify-between p-2.5 md:p-3.5">
       {/* Baris Atas Ringkas */}
-      <div className="flex items-start justify-between gap-2">
-        <div className="pointer-events-auto flex flex-col gap-1 rounded-[20px] border-2 border-[#e4d3ba] bg-[#fffaf0]/95 px-3.5 py-2 shadow-[0_6px_18px_rgba(58,42,26,0.14)]">
+      <div className="hud-top-wrap flex flex-col gap-1">
+      <div className="hud-top flex items-start justify-between gap-2">
+        <div className="hud-stats pointer-events-auto flex flex-col gap-1 rounded-[20px] border-2 border-[#e4d3ba] bg-[#fffaf0]/95 px-3.5 py-2 shadow-[0_6px_18px_rgba(58,42,26,0.14)]">
           <div className="flex items-baseline gap-2">
             <span className="font-display text-xl leading-none font-extrabold text-[#33271c] tabular-nums">{life.age}</span>
             <span className="text-[10px] font-bold tracking-wider text-[#78634e] uppercase">thn</span>
@@ -210,9 +216,9 @@ export function HudOverlay(props: HudOverlayProps) {
         </div>
 
         {/* Bar Notifikasi / Status Dalam Bangunan */}
-        <div className="flex flex-col items-center gap-1.5">
+        <div className="hud-notices flex flex-col items-center gap-1.5">
           {life.lastToast && (
-            <div className="animate-pop-in hidden rounded-2xl border-2 border-[#e4d3ba] bg-[#3d3126]/92 px-3.5 py-1 text-[11px] font-bold text-[#fffaf0] shadow-md sm:block">
+            <div className="hud-toast animate-pop-in hidden rounded-2xl border-2 border-[#e4d3ba] bg-[#3d3126]/92 px-3.5 py-1 text-[11px] font-bold text-[#fffaf0] shadow-md sm:block">
               {life.lastToast}
             </div>
           )}
@@ -261,7 +267,7 @@ export function HudOverlay(props: HudOverlayProps) {
         </div>
 
         {/* Butang Kanan Atas */}
-        <div className="pointer-events-auto flex items-center gap-1">
+        <div className="hud-top-actions pointer-events-auto flex items-center gap-1">
           <button type="button" tabIndex={-1} aria-label={muted ? 'Buka bunyi' : 'Senyapkan bunyi'} onClick={(e) => { e.currentTarget.blur(); props.onToggleMute(); }} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border-2 border-[#e4d3ba] bg-[#fffaf0]/95 text-[#4a392a] shadow-sm hover:bg-[#f7eedc]">
             {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
           </button>
@@ -273,9 +279,11 @@ export function HudOverlay(props: HudOverlayProps) {
           </button>
         </div>
       </div>
+      {!life.activeEvent&&<TouchControls onRotate={props.onRotateCamera} onZoom={props.onZoomCamera} onReset={props.onResetCamera} onMove={props.onMoveDirection}/>}
+      </div>
 
-      {/* Bahagian Bawah: Kad Interaksi + Dock Kompak Tanpa Scroll */}
-      <div className="flex flex-col items-center gap-1.5">
+      {/* Bahagian Bawah: Kad Interaksi + Dock Kompak */}
+      <div className="hud-bottom flex flex-col items-center gap-1.5">
         {nearby && menuOpen && !life.activeEvent && !life.insideInterior && (
           <ProximityCardMenu
             target={nearby}
@@ -315,13 +323,13 @@ export function HudOverlay(props: HudOverlayProps) {
             onClick={props.onOpenNearbyMenu}
             className="pointer-events-auto min-h-[38px] cursor-pointer rounded-2xl border-2 border-[#b57c1d] bg-[#fad166] px-4 py-1 text-xs font-extrabold text-[#33271c] shadow-[0_3px_0_#b57c1d] hover:bg-[#fcdb81] active:translate-y-0.5"
           >
-            [E] Buka Kad · {nearby.label}
+            <span className="desktop-instructions">[E] </span>Buka Kad · {nearby.label}
           </button>
         )}
 
-        <div className="pointer-events-auto flex w-full max-w-[960px] flex-col items-center">
+        <div className="taman-dock pointer-events-auto flex w-full max-w-[960px] flex-col items-center">
           {/* Bar Kawalan Masa Kompak */}
-          <div className="flex w-full items-center justify-between gap-2 px-1">
+          <div className="dock-time flex w-full items-center justify-between gap-2 px-1">
             <button
               type="button"
               onClick={props.onToggleDock}
@@ -343,7 +351,7 @@ export function HudOverlay(props: HudOverlayProps) {
           {dockOpen && (
             <div className="w-full overflow-hidden rounded-[20px] border-2 border-[#e4d3ba] bg-[#fffaf0]/97 shadow-[0_10px_28px_rgba(58,42,26,0.18)]">
               {/* 6 Tab Kompak */}
-              <div className="grid grid-cols-6 gap-1 border-b border-[#e8dac4] bg-[#f7eedc] p-1">
+              <div className="dock-tabs grid grid-cols-6 gap-1 border-b border-[#e8dac4] bg-[#f7eedc] p-1">
                 {(
                   [
                     ['today', 'Hari Ini', Sparkles, 'life'],
@@ -357,6 +365,7 @@ export function HudOverlay(props: HudOverlayProps) {
                   <button
                     key={id}
                     type="button"
+                    aria-label={label}
                     onClick={() => props.onSetTab(targetTab)}
                     className={`flex h-8 cursor-pointer items-center justify-center gap-1 rounded-xl px-1.5 text-[11px] font-bold whitespace-nowrap transition-all ${
                       normalizedTab === id
@@ -365,13 +374,13 @@ export function HudOverlay(props: HudOverlayProps) {
                     }`}
                   >
                     <Icon className="h-3 w-3 shrink-0" />
-                    <span className="truncate">{label}</span>
+                    <span className="dock-tab-full truncate">{label}</span><span className="dock-tab-short">{id==='people'?'Komuniti':id==='yard'?'Kebun & Haiwan':label}</span>
                   </button>
                 ))}
               </div>
 
               {/* Kandungan Kompak — Tiada Scroll Paksa pada Desktop! */}
-              <div className="p-2.5 text-[11px]">
+              <div className="taman-dock-content taman-scroll p-2.5 text-[11px]">
                 {normalizedTab === 'today' && (
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="min-w-0">
