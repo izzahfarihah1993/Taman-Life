@@ -755,7 +755,7 @@ export class TamanWorld {
     }
 
     const ageKey=(age:number)=>age<1?'baby':age<4?'stroller':age<7?'small':age<13?'child':age<18?'teen':age>=65?'senior':'adult';
-    const key=[state.playerName,state.gender,ageKey(state.age),this.activeHome,state.family.map(f=>f.id+':'+f.alive+':'+ageKey(f.age)).join(','),state.neighbours.map(n=>n.id+':'+ageKey(n.age)+':'+n.name+':'+Boolean(n.onlineOnly)).join(','),state.spouses.map(sp=>sp.id+':'+sp.neighbourId).join(','),state.children.map(c=>c.id+':'+ageKey(c.age)).join(',')].join('|');
+    const key=[state.playerName,state.gender,ageKey(state.age),this.activeHome,state.family.map(f=>f.id+':'+f.alive+':'+ageKey(f.age)).join(','),state.neighbours.filter(n=>!n.onlineOnly).map(n=>n.id+':'+ageKey(n.age)+':'+n.name+':'+Boolean(n.onlineOnly)).join(','),state.spouses.map(sp=>sp.id+':'+sp.neighbourId).join(','),state.children.map(c=>c.id+':'+ageKey(c.age)).join(',')].join('|');
     if(key!==this.householdKey){
       this.householdKey=key;
       const old=new Map([...this.familyActors,...this.npcs,...this.childActors].map(a=>[a.id,{pos:a.rig.root.position.clone(),home:a.homeId}]));

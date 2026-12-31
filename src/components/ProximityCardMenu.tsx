@@ -29,7 +29,7 @@ import {
   RELATION_LABEL_BM,
   RIDES,
 } from '../game/content';
-import { getBusFare, getMaxSpouses, getProposalChance } from '../game/lifeSim';
+import { getBusFare, getMaxSpouses, getProposalChance, isPotentialMatch, PERSONALITY_BM } from '../game/lifeSim';
 import { BUS_DESTINATIONS, WORLD_LANDMARKS, type LandmarkId } from '../game/worldData';
 import type {
   CarTier,
@@ -155,18 +155,17 @@ export function ProximityCardMenu(props: ProximityCardMenuProps) {
     const n = life.neighbours.find((x) => x.id === target.id);
     if (!n) return null;
     headerTitle = n.name;
-    headerSub = `${n.role} · Hubungan ${n.relationship}% · Cinta ${n.romance}%${n.dating ? ' · Bercinta' : ''}${n.isLdr ? ' (LDR)' : ''}`;
+    headerSub = `${n.role} · ${PERSONALITY_BM[n.personality]} · Hubungan ${n.relationship}% · Cinta ${n.romance}%${n.dating ? ' · Bercinta' : ''}${n.isLdr ? ' (LDR)' : ''}`;
     headerColor = '#3f7d65';
 
     const canDate =
       !n.dating &&
-      !n.isKid &&
-      n.isSingle &&
+      isPotentialMatch(life,n) &&
       ((life.age >= 17 && n.relationship >= 100) ||
         (life.age >= 13 && life.age < 17 && (n.relationship >= 80 || n.romance >= 70)));
     const canPropose =
       life.age >= 26 && n.age >= 18 &&
-      n.isSingle &&
+      isPotentialMatch(life,n) &&
       life.spouses.length < maxSpouses &&
       (life.gender === 'guy' ? n.gender === 'girl' : n.gender === 'guy');
     const odds = Math.round(getProposalChance(life, n.id) * 100);
@@ -177,17 +176,17 @@ export function ProximityCardMenu(props: ProximityCardMenuProps) {
       canDate
         ? { id: 'date', title: 'Bercinta Rasmi!', desc: 'Ajak menjadi pasangan kekasih rasmi!', hint: life.age >= 17 ? '100% · Bercinta' : 'Cinta Remaja', accent: true, icon: Heart, iconColor: '#d4456c', onClick: () => props.onStartDating(n.id) }
         : canPropose
-          ? { id: 'propose', title: `Lamar ${n.name}`, desc: 'Awas: ditolak akan memulakan hidup baharu!', hint: `Peluang ${odds}%`, accent: true, icon: Heart, iconColor: '#c4455d', onClick: () => props.onPropose(n.id) }
+          ? { id: 'propose', title: `Lamar ${n.name}`, desc: 'Jika ditolak, kehidupan diteruskan. Boleh kenali orang lain.', hint: `Peluang ${odds}%`, accent: true, icon: Heart, iconColor: '#c4455d', onClick: () => props.onPropose(n.id) }
           : { id: 'help', title: 'Bantu Jiran', desc: 'Tolong kemas laman atau angkat barang.', hint: '+6% · +3 Rep', icon: HandHeart, iconColor: '#4d7ca8', onClick: () => props.onNeighbourAction(n.id, 'help') },
       {
         id: 'flirt',
-        title: !n.isKid && n.isSingle && life.age >= 13 ? 'Bermesra' : 'Senyum Mesra',
-        desc: !n.isKid && n.isSingle && life.age >= 13 ? 'Perlu ≥25% hubungan untuk mula bercinta.' : 'Ucapkan salam hormat.',
-        hint: !n.isKid && n.isSingle && life.age >= 13 ? '+8% Cinta' : '+Hubungan',
-        disabled: !n.isKid && n.isSingle && life.age >= 13 && n.relationship < 25,
+        title: isPotentialMatch(life,n) ? 'Bermesra' : 'Senyum Mesra',
+        desc: isPotentialMatch(life,n) ? 'Perlu ≥25% hubungan untuk mula bercinta.' : 'Ucapkan salam hormat.',
+        hint: isPotentialMatch(life,n) ? '+8% Cinta' : '+Hubungan',
+        disabled: isPotentialMatch(life,n) && n.relationship < 25,
         icon: Heart,
         iconColor: '#d46888',
-        onClick: () => props.onNeighbourAction(n.id, !n.isKid && n.isSingle && life.age >= 13 ? 'flirt' : 'talk'),
+        onClick: () => props.onNeighbourAction(n.id, isPotentialMatch(life,n) ? 'flirt' : 'talk'),
       },
     ];
   } else if (target.kind === 'neighbour_house') {

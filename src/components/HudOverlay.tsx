@@ -34,7 +34,7 @@ import {
   STAGE_LABEL_BM,
   UNI_COURSES,
 } from '../game/content';
-import { getChapterForAge, getMaxSpouses, partTimeRequirement,partTimeNetPay,tuitionFunding,projectedSalary } from '../game/lifeSim';
+import { getChapterForAge, getMaxSpouses, partTimeRequirement,partTimeNetPay,tuitionFunding,projectedSalary, PERSONALITY_BM, isPotentialMatch, getProposalChance } from '../game/lifeSim';
 import { BUS_DESTINATIONS, LANDMARK_LIST, type LandmarkId } from '../game/worldData';
 import type {
   CarTier,
@@ -101,12 +101,16 @@ interface HudOverlayProps {
   onOpenLawyerCase: () => void;
   onFocusNeighbour: (id: string) => void;
   onMeetOnline: () => void;
+  onEndDating: (id:string)=>void;
+  onQualityTime: (id:string)=>void;
 }
 
 export function HudOverlay(props: HudOverlayProps) {
   const { life, timeSpeed, muted, nearby, menuOpen, activeTab, dockOpen } = props;
   const [selectedCrop, setSelectedCrop] = useState<CropId>('kangkung');
   const [workSub,setWorkSub]=useState<'part'|'career'>('part');
+  const [peopleSearch,setPeopleSearch]=useState('');
+  const [singlesOnly,setSinglesOnly]=useState(false);
   const [peopleSub, setPeopleSub] = useState<'active' | 'family' | 'log' | 'online'>('active');
 
   const normalizedTab: 'today' | 'people' | 'places' | 'yard' | 'home' | 'work' =
@@ -414,6 +418,7 @@ export function HudOverlay(props: HudOverlayProps) {
                               {focusNeighbour.dating && <span className="rounded bg-[#d4456c] px-1.5 py-0.5 text-[9px] font-extrabold text-white">BERCINTA</span>}
                               {focusNeighbour.isLdr && <span className="rounded bg-[#4c79a6] px-1.5 py-0.5 text-[9px] font-extrabold text-white">LDR</span>}
                             </div>
+                            <div className="mt-1 text-[10px] text-[#78634e]">{focusNeighbour.role} · {PERSONALITY_BM[focusNeighbour.personality]} · {focusNeighbour.isSingle?(focusNeighbour.proposalRetryAge??0)>life.age?'Perlukan ruang':'Bujang':'Tidak bujang'}</div>
                             <div className="mt-1 grid grid-cols-2 gap-2">
                               <StatBar label="Hubungan" value={focusNeighbour.relationship} color="#3f7d65" />
                               <StatBar label="Cinta" value={focusNeighbour.romance} color="#d46888" />
@@ -425,7 +430,7 @@ export function HudOverlay(props: HudOverlayProps) {
                               accent={isNear('neighbour', focusNeighbour.id)}
                               onClick={() => isNear('neighbour', focusNeighbour.id) ? props.onOpenNearbyMenu() : props.onWalkTo('neighbour', focusNeighbour.id)}
                             />
-                            {!focusNeighbour.dating && !focusNeighbour.isKid && focusNeighbour.isSingle && life.age >= 13 && (
+                            {!focusNeighbour.dating && isPotentialMatch(life,focusNeighbour) && (
                               <button
                                 type="button"
                                 disabled={!((life.age >= 17 && focusNeighbour.relationship >= 100) || (life.age < 17 && (focusNeighbour.relationship >= 80 || focusNeighbour.romance >= 70)))}
@@ -435,12 +440,18 @@ export function HudOverlay(props: HudOverlayProps) {
                                 Bercinta
                               </button>
                             )}
+                            {focusNeighbour.dating&&<MiniBtn label="Berpisah baik" onClick={()=>props.onEndDating(focusNeighbour.id)}/>}
                           </div>
                         </div>
 
-                        {/* Barisan Kompak Jiran Lain (tiada scroll!) */}
-                        <div className="grid grid-cols-3 gap-1 sm:grid-cols-4 md:grid-cols-5">
-                          {life.neighbours.filter((n) => n.id !== focusNeighbour.id && !n.onlineOnly).slice(0, 10).map((n) => (
+                        <div className="min-w-0">
+                          <div className="mb-1 flex flex-wrap items-center gap-1 text-[10px]">
+                            <strong>{life.neighbours.filter(n=>!n.onlineOnly).length} Penduduk</strong>
+                            <input aria-label="Cari penduduk" placeholder="Cari nama…" value={peopleSearch} onChange={e=>setPeopleSearch(e.target.value)} className="min-w-0 flex-1 rounded border border-[#e4d3ba] bg-white px-1.5 py-1"/>
+                            <button type="button" aria-pressed={singlesOnly} onClick={()=>setSinglesOnly(v=>!v)} className={`rounded px-2 py-1 font-bold ${singlesOnly?'bg-[#d46888] text-white':'bg-[#efe1ca] text-[#5c4938]'}`}>Bujang</button>
+                          </div>
+                          <div className="grid max-h-[160px] grid-cols-2 gap-1 overflow-y-auto sm:grid-cols-3 md:grid-cols-4">
+                          {life.neighbours.filter((n) => n.id !== focusNeighbour.id && !n.onlineOnly && (!singlesOnly||isPotentialMatch(life,n)) && n.name.toLowerCase().includes(peopleSearch.toLowerCase())).map((n) => (
                             <button
                               key={n.id}
                               type="button"
@@ -455,9 +466,10 @@ export function HudOverlay(props: HudOverlayProps) {
                               }`}
                             >
                               <span className="truncate text-[10px] font-extrabold text-[#33271c]">{shortPersonLabel(n.name)}</span>
-                              <span className="text-[9px] font-bold text-[#78634e] tabular-nums">{n.relationship}% {n.isKid ? '· Budak' : n.dating ? '· ♥' : ''}</span>
+                              <span className="text-[9px] font-bold text-[#78634e] tabular-nums">{n.age}t · {n.relationship}% {n.isKid ? '· Budak' : n.dating ? '· ♥' : isPotentialMatch(life,n)?'· Bujang':''}</span>
                             </button>
                           ))}
+                        </div>
                         </div>
                       </div>
                     )}
@@ -465,19 +477,21 @@ export function HudOverlay(props: HudOverlayProps) {
                     {peopleSub==='online'&&(
                       <div className="flex flex-col gap-2">
                         <div className="flex items-center justify-between rounded-xl bg-[#fdf0f4] px-3 py-2">
-                          <div><div className="font-extrabold text-[#733953]">Kenalan Online · Taman Life</div><div className="text-[10px] text-[#78634e]">Watak rekaan dalam permainan sahaja. Jumpa kenalan baru, berbual dan kenali mereka dahulu.</div></div>
+                          <div><div className="font-extrabold text-[#733953]">Kenalan Online · Taman Life</div><div className="text-[10px] text-[#78634e]">Watak rekaan dalam permainan sahaja. Kenalan baru sentiasa tersedia. Setiap orang ada umur, pekerjaan dan personaliti sendiri.</div></div>
                           <button type="button" disabled={life.age<18} onClick={props.onMeetOnline} className="rounded-lg bg-[#d46888] px-3 py-2 font-extrabold text-white disabled:opacity-40">{life.age<18?'18+':'Cari Kenalan Baru'}</button>
                         </div>
                         <div className="grid max-h-[220px] grid-cols-1 gap-1.5 overflow-auto sm:grid-cols-2">
                         {life.neighbours.filter(n=>n.onlineOnly).map(n=>(
                           <div key={n.id} className="rounded-xl border border-[#e4d3ba] bg-[#fff7ee] px-2 py-1.5">
                             <div className="font-extrabold text-[#33271c]">{n.name} · {n.age}t {n.dating?'♥ Bercinta':''}</div>
-                            <div className="text-[10px] text-[#78634e]">Hubungan {n.relationship}% · Cinta {n.romance}%</div>
+                            <div className="text-[10px] text-[#78634e]">{n.role} · {PERSONALITY_BM[n.personality]} · {n.bracket}</div>
+                            <div className="text-[10px] text-[#78634e]">Hubungan {n.relationship}% · Cinta {n.romance}%{(n.proposalRetryAge??0)>life.age?' · Perlukan ruang':''}</div>
                             <div className="mt-1 flex flex-wrap gap-1">
                               <MiniBtn label="Chat" onClick={()=>props.onNeighbourAction(n.id,'talk')} />
                               <MiniBtn label="Bermesra" onClick={()=>props.onNeighbourAction(n.id,'flirt')} />
-                              {!n.dating&&<button type="button" disabled={n.relationship<100} onClick={()=>props.onStartDating(n.id)} className="rounded-lg bg-[#d46888] px-2 py-1 text-[10px] font-bold text-white disabled:opacity-40">Bercinta</button>}
-                              {n.dating&&<button type="button" disabled={life.age<26||(n.proposalRetryAge??0)>life.age} onClick={()=>props.onPropose(n.id)} className="rounded-lg bg-[#3f7d65] px-2 py-1 text-[10px] font-bold text-white disabled:opacity-40">Lamar</button>}
+                              {!n.dating&&<button type="button" disabled={n.relationship<100||!isPotentialMatch(life,n)} onClick={()=>props.onStartDating(n.id)} className="rounded-lg bg-[#d46888] px-2 py-1 text-[10px] font-bold text-white disabled:opacity-40">Bercinta</button>}
+                              {n.dating&&<button type="button" disabled={life.age<26||(n.proposalRetryAge??0)>life.age} onClick={()=>props.onPropose(n.id)} className="rounded-lg bg-[#3f7d65] px-2 py-1 text-[10px] font-bold text-white disabled:opacity-40">Lamar ({Math.round(getProposalChance(life,n.id)*100)}%)</button>}
+                              {n.dating&&<MiniBtn label="Berpisah baik" onClick={()=>props.onEndDating(n.id)}/>}
                             </div>
                           </div>
                         ))}
@@ -489,9 +503,10 @@ export function HudOverlay(props: HudOverlayProps) {
                         {life.spouses.map(sp=>(
                           <div key={sp.id} className="col-span-2 rounded-xl border-2 border-[#d46888] bg-[#fdf0f4] px-2 py-1.5">
                             <div className="font-extrabold text-[#5a3542]">{life.gender==='guy'?'Isteri':'Suami'} · {sp.name} · {sp.age}t</div>
-                            <div className="text-[10px] text-[#78634e]">Tinggal bersama · {sp.affection}% kasih sayang</div>
+                            <div className="text-[10px] text-[#78634e]">Tinggal bersama · {PERSONALITY_BM[sp.personality]} · {sp.affection}% kasih sayang · {sp.trust}% percaya</div>
                             <div className="mt-1 flex flex-wrap gap-1">
                               {sp.neighbourId&&<MiniBtn label="Jumpa pasangan" onClick={()=>props.onWalkTo('neighbour',sp.neighbourId!)} />}
+                              <MiniBtn label="Luang Masa" accent onClick={()=>props.onQualityTime(sp.id)} />
                               <MiniBtn label="+ Anak" accent onClick={()=>props.onHaveChild(sp.id)} />
                               <MiniBtn label="Bercerai" onClick={()=>{if(window.confirm('Bercerai dengan '+sp.name+'?'))props.onDivorce(sp.id);}} />
                             </div>

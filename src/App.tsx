@@ -26,6 +26,8 @@ import {
   interactNeighbour,
   loadBestRecord,
   meetOnline,
+  endDating,
+  spendQualityTime,
   openLawyerCaseEvent,
   petAnimal,
   plantCrop,
@@ -334,6 +336,8 @@ export default function App() {
             setMenuOpen(false);
             worldRef.current?.walkToInteractable(kind, id);
           }}
+          onEndDating={id=>commitLife(d=>{const res=endDating(d,id);d.lastToast=res.message;})}
+          onQualityTime={id=>commitLife(d=>{const res=spendQualityTime(d,id);d.lastToast=res.message;if(res.ok)sound.playLove();})}
           onMeetOnline={()=>commitLife(d=>{const res=meetOnline(d);d.lastToast=res.message;if(res.ok)sound.playTalk();else sound.playBad();})}
           onFocusNeighbour={(id) => {
             commitLife((d) => {

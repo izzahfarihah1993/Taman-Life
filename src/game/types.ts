@@ -98,6 +98,8 @@ export interface Spouse {
   affection: number; // 0..100
   trust: number; // 0..100
   cheatedCount: number;
+  lastConflictAge?: number;
+  lastQualityTimeAge?: number;
   marriedAtAge: number;
   skinTone: string;
   outfitColor: string;
@@ -151,6 +153,9 @@ export interface Neighbour {
   houseDoorId?: string;
   onlineOnly?: boolean; // fictional contact, hidden from the 3D world until marriage
   proposalRetryAge?: number;
+  generatedResident?: boolean;
+  adultRole?: string;
+  adultRoutine?: Neighbour["routine"];
 }
 
 export interface HouseDef {
@@ -263,6 +268,7 @@ export interface ChoiceEffect {
   action?:
     | 'asrama_fast_track'
     | 'forgive_spouse'
+    | 'anniversary'
     | 'divorce_cheater'
     | 'start_affair'
     | 'end_affair'

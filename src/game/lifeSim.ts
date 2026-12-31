@@ -412,6 +412,11 @@ export function createInitialLife(
     'milestone',
   );
   addLog(state, 'Bayi baru lahir! Ibu dan Ayah menjaga anda.', 'good');
+  // A generation of neighbours grows up alongside the player.
+  for(let i=0;i<12;i++){
+    const peer=createCommunityPerson(state,i%2===0?'girl':'guy',4+i%5,false,rng);
+    state.neighbours.push(peer);
+  }
 
   return state;
 }
@@ -466,6 +471,7 @@ export function applyAsramaFastTrack(state: LifeState): void {
     n.isKid=n.age<13; n.isTeen=n.age>=13&&n.age<18;
     if(n.age>=18 && n.age-yearsJumped<18)n.isSingle=true;
     n.talksThisYear = 0;
+    updateResidentStage(n);
   }
   state.spmPoints = Math.max(state.spmPoints, 86);
   state.stats.smarts = clamp(state.stats.smarts + 22);
@@ -987,9 +993,25 @@ export function buildEventForAge(state: LifeState, rng: Rng): ActiveEvent | null
     }
   }
 
-  // Peristiwa pasangan curang
-  if (state.spouses.length > 0 && age >= 28 && age <= 58 && rng() < 0.09) {
-    const cheater = pick(state.spouses, rng);
+  // Life isn't just relationship drama: celebrate steady marriages too.
+  const anniversary=state.spouses.find(sp=>age-sp.marriedAtAge>=5&&(age-sp.marriedAtAge)%5===0);
+  if(anniversary){
+    return {
+      id:`anniversary-${anniversary.id}-${age}`,kind:'marriage_drama',chapter,targetSpouseId:anniversary.id,
+      title:`Selamat Ulang Tahun ke-${age-anniversary.marriedAtAge}!`,
+      subtitle:`Kenangan bersama ${anniversary.name}`,
+      body:`${anniversary.name} mengajak meraikan hari istimewa. Bagaimana hendak mengisi masa bersama?`,
+      options:[
+        {id:'picnic',label:'Piknik di Taman Harmoni',detail:'Bawa bekal dari rumah dan imbau kenangan.',hint:'Percuma · +8 Kepercayaan',effect:{action:'anniversary',happiness:8,stress:-5,logText:`Meraikan ulang tahun bersama ${anniversary.name} di taman.`,logTone:'love'}},
+        ...(state.stats.money>=180?[{id:'dinner',label:'Makan Malam Istimewa',detail:'Raikan dengan hidangan kegemaran di kedai taman.',hint:'RM 180 · +12 Kepercayaan',effect:{action:'anniversary' as const,money:-180,happiness:12,stress:-7,logText:`Meraikan ulang tahun bersama ${anniversary.name} di restoran.`,logTone:'love' as const}}]:[]),
+      ],
+    };
+  }
+
+  // Each spouse has their own temperament and level of relationship security.
+  const cheater=age>=28&&age<=75?state.spouses.find(sp=>rng()<infidelityRisk(sp,age)):undefined;
+  if(cheater){
+    cheater.lastConflictAge=age;
     return {
       id: `spouse-cheat-${age}`,
       kind: 'spouse_cheated',
@@ -1033,7 +1055,7 @@ export function buildEventForAge(state: LifeState, rng: Rng): ActiveEvent | null
   }
 
   // Dugaan curang (serial cheater path!)
-  if (state.spouses.length > 0 && age >= 27 && age <= 56 && rng() < 0.09) {
+  if (state.spouses.length > 0 && age >= 27 && age <= 56 && rng() < (state.isSerialCheater ? 0.04 : 0.012)) {
     const admirer = state.gender === 'guy' ? pick(GIRL_NAMES, rng) : pick(GUY_NAMES, rng);
     return {
       id: `temptation-${age}`,
@@ -1369,6 +1391,11 @@ export function resolveEventOption(
       p.relationship = clamp(p.relationship - 20);
     }
     state.activePartnerId = null;
+  }
+
+  if(eff.action==='anniversary'&&ev.targetSpouseId){
+    const sp=state.spouses.find(s=>s.id===ev.targetSpouseId);
+    if(sp){const gain=opt.id==='dinner'?12:8;sp.trust=clamp(sp.trust+gain);sp.affection=clamp(sp.affection+gain);}
   }
 
   if (eff.action === 'forgive_spouse' && ev.targetSpouseId) {
@@ -1858,21 +1885,98 @@ export function getBusFare(state: LifeState): number {
   return state.age <= 17 ? 1 : 2;
 }
 
+export const PERSONALITY_BM: Record<Neighbour['personality'],string> = {
+  loyal:'Setia', ambitious:'Bercita-cita', playful:'Ceria', chill:'Tenang', jealous:'Mudah cemburu',
+};
+const COMMUNITY_JOBS: {role:string;routine:Neighbour['routine']}[] = [
+  {role:'Guru',routine:'school'},{role:'Pustakawan',routine:'library'},
+  {role:'Barista',routine:'gerai'},{role:'Jururawat',routine:'home'},
+  {role:'Peniaga kecil',routine:'shop'},{role:'Pereka grafik',routine:'home'},
+  {role:'Jurutera',routine:'bus'},{role:'Jurulatih sukan',routine:'park'},
+  {role:'Baker',routine:'stall'},{role:'Akauntan',routine:'bus'},
+];
+// Names and identities are locally generated; the search never exhausts a fixed eight-person pool.
+function createCommunityPerson(state:LifeState,gender:Gender,age:number,online:boolean,rng:Rng):Neighbour{
+  const given=gender==='girl'?GIRL_NAMES:GUY_NAMES;
+  const names=given.flatMap(first=>SURNAMES.map(last=>first+' '+last));
+  const used=new Set(state.neighbours.map(n=>n.name));
+  const start=Math.floor(rng()*names.length)%names.length;
+  let name='';
+  for(let i=0;i<names.length;i++){const candidate=names[(start+i)%names.length];if(!used.has(candidate)){name=candidate;break;}}
+  if(!name){let i=2;while(used.has(names[start]+' '+i))i++;name=names[start]+' '+i;}
+  const index=state.neighbours.length, house=NEIGHBOUR_HOUSES[index%NEIGHBOUR_HOUSES.length];
+  const job=COMMUNITY_JOBS[(index+Math.floor(rng()*COMMUNITY_JOBS.length))%COMMUNITY_JOBS.length];
+  // Mix traits even when a seeded/test random source returns a constant.
+  const personalities:Neighbour['personality'][]=['loyal','chill','ambitious','loyal','playful','chill','jealous','loyal'];
+  const n:Neighbour={id:(online?'online-':'resident-')+index,name,age,gender,
+    role:job.role,adultRole:job.role,adultRoutine:job.routine,generatedResident:!online,
+    bracket:pick(['B40','M40','M40','T20'] as TaxBracket[],rng),
+    skinTone:SKIN_TONES[(index+Math.floor(rng()*SKIN_TONES.length))%SKIN_TONES.length],
+    outfitColor:pick(gender==='guy'?OUTFIT_COLORS_GUY:OUTFIT_COLORS_GIRL,rng),hairColor:pick(HAIR_COLORS,rng),
+    relationship:online?25:randInt(12,24,rng),romance:0,isSingle:age>=13,isKid:age<13,isTeen:age>=13&&age<18,dating:false,
+    personality:personalities[(index+Math.floor(rng()*personalities.length))%personalities.length],
+    homePos:[...house.doorPos],houseDoorId:house.id,routine:job.routine,talksThisYear:0,onlineOnly:online};
+  updateResidentStage(n);
+  return n;
+}
+function updateResidentStage(n:Neighbour){
+  if(!n.generatedResident)return;
+  n.role=n.age<7?'Budak Taman':n.age<18?'Pelajar Sekolah':n.age>=68?'Pesara':n.adultRole??'Penduduk Taman';
+  n.routine=n.age<7?'park':n.age<18?'school':n.age>=68?'park':n.adultRoutine??'home';
+}
+export function isPotentialMatch(state:LifeState,n:Neighbour):boolean{
+  return n.gender!==state.gender&&n.isSingle&&n.age>=13&&state.age>=13&&
+    (n.age<18)===(state.age<18)&&(n.proposalRetryAge??0)<=state.age;
+}
+export function refreshCommunity(state:LifeState,rng:Rng=Math.random){
+  if(state.age<18||state.age%4!==0)return;
+  // Limit on-screen growth to protect low-memory laptops; online contacts remain unlimited.
+  const local=state.neighbours.filter(n=>!n.onlineOnly);
+  if(local.length>=42)return;
+  for(const gender of ['girl','guy'] as const){
+    const count=local.filter(n=>n.gender===gender&&n.isSingle&&n.age>=18&&Math.abs(n.age-state.age)<=12&&(n.proposalRetryAge??0)<=state.age).length;
+    if(count<6&&state.neighbours.filter(n=>!n.onlineOnly).length<42){
+      const newcomer=createCommunityPerson(state,gender,Math.max(18,Math.min(95,state.age+randInt(-4,4,rng))),false,rng);
+      state.neighbours.push(newcomer);
+      addLog(state,`${newcomer.name}, ${newcomer.role}, baru berpindah ke Taman Harmoni!`,'good');
+    }
+  }
+}
 // Fictional, offline matchmaking. No real accounts, network calls or personal data.
 export function meetOnline(state:LifeState,rng:Rng=Math.random):{ok:boolean;message:string}{
   if(state.age<18)return {ok:false,message:'Kenalan online untuk orang dewasa 18 tahun ke atas.'};
   const gender:Gender=state.gender==='guy'?'girl':'guy';
-  const pool=gender==='girl'?['Aina Safiya','Nabila Suraya','Jia Wen','Kavitha Devi','Hana Sofia','Nur Amira','Maya Liyana','Siti Farah']:['Adam Hakimi','Arif Danish','Wei Jian','Ravi Kumar','Aiman Syafiq','Faris Iman','Haziq Irfan','Zikri Adlan'];
-  const unused=pool.filter(name=>!state.neighbours.some(n=>n.name===name));
-  if(!unused.length)return {ok:false,message:'Semua kenalan online sudah ditemui. Berbual dengan mereka dahulu.'};
-  const name=pick(unused,rng),house=pick(NEIGHBOUR_HOUSES,rng),age=Math.max(18,Math.min(95,state.age+randInt(-3,5,rng)));
-  const n:Neighbour={id:'online-'+name.toLowerCase().replace(/[^a-z]/g,'-'),name,age,gender,role:'Kenalan Online',bracket:pick(['B40','M40','T20'] as TaxBracket[],rng),
-    skinTone:pick(SKIN_TONES,rng),outfitColor:pick(gender==='guy'?OUTFIT_COLORS_GUY:OUTFIT_COLORS_GIRL,rng),hairColor:pick(HAIR_COLORS,rng),
-    relationship:25,romance:0,isSingle:true,isKid:false,isTeen:false,dating:false,personality:pick(['loyal','playful','chill','ambitious'],rng),
-    homePos:[...house.doorPos],houseDoorId:house.id,routine:'home',talksThisYear:0,onlineOnly:true};
+  const age=Math.max(18,Math.min(95,state.age+randInt(-4,5,rng)));
+  const n=createCommunityPerson(state,gender,age,true,rng);
   state.neighbours.push(n);state.activeFocusNeighbourId=n.id;
-  state.lastToast=`Kenalan baru online: ${name}! Berbual untuk saling mengenali.`;
+  state.lastToast=`Kenalan baru online: ${n.name}! Berbual untuk saling mengenali.`;
   return {ok:true,message:state.lastToast};
+}
+
+export function infidelityRisk(sp:Spouse,age:number):number{
+  const years=age-sp.marriedAtAge;
+  if(years<3|| (sp.lastConflictAge!==undefined&&age-sp.lastConflictAge<7))return 0;
+  const base={loyal:.001,chill:.004,ambitious:.006,playful:.009,jealous:.012}[sp.personality];
+  const strain=(100-(sp.trust+sp.affection)/2)/100;
+  return Math.min(.035,base*(.5+strain*2));
+}
+export function spendQualityTime(state:LifeState,spouseId:string):{ok:boolean;message:string}{
+  const sp=state.spouses.find(s=>s.id===spouseId);
+  if(!sp)return {ok:false,message:'Pasangan tidak ditemui.'};
+  if(sp.lastQualityTimeAge===state.age)return {ok:false,message:'Sudah luang masa istimewa tahun ini. Cuba lagi tahun depan.'};
+  sp.lastQualityTimeAge=state.age;sp.affection=clamp(sp.affection+12);sp.trust=clamp(sp.trust+10);
+  state.stats.happiness=clamp(state.stats.happiness+8);state.stats.stress=clamp(state.stats.stress-5);
+  const message=`Makan malam dan berbual bersama ${sp.name}. Kasih sayang +12, kepercayaan +10!`;
+  state.lastToast=message;addLog(state,message,'love');
+  return {ok:true,message};
+}
+export function endDating(state:LifeState,id:string):{ok:boolean;message:string}{
+  const n=state.neighbours.find(n=>n.id===id);
+  if(!n?.dating)return {ok:false,message:'Tiada hubungan bercinta.'};
+  n.dating=false;n.isLdr=false;n.romance=0;n.relationship=clamp(n.relationship-10);n.proposalRetryAge=state.age+1;
+  if(state.activePartnerId===id)state.activePartnerId=null;
+  const message=`Berpisah baik dengan ${n.name}. Anda boleh mengenali orang lain.`;
+  state.lastToast=message;addLog(state,message,'warn');return {ok:true,message};
 }
 
 export function interactNeighbour(
@@ -1907,7 +2011,7 @@ export function interactNeighbour(
     }
     state.stats.money -= cost;
     n.relationship = clamp(n.relationship + 9);
-    if (n.isSingle && !n.isKid && state.age >= 13) n.romance = clamp(n.romance + 5);
+    if (isPotentialMatch(state,n)) n.romance = clamp(n.romance + 5);
     state.stats.happiness = clamp(state.stats.happiness + 5);
     state.stats.reputation = clamp(state.stats.reputation + 2);
     state.lastToast = `Beri hadiah kepada ${n.name} (+9% hubungan)!`;
@@ -1917,8 +2021,8 @@ export function interactNeighbour(
   if (n.age < 13 || state.age < 13 || ((n.age < 18) !== (state.age < 18))) {
     return { ok: false, message: 'Belum cukup umur untuk bercinta!' };
   }
-  if (!n.isSingle) {
-    return { ok: false, message: `${n.name} sudah pun berkahwin.` };
+  if (!isPotentialMatch(state,n)) {
+    return { ok: false, message: 'Kenalan ini tidak tersedia untuk hubungan romantik sekarang.' };
   }
   if (n.relationship < 25) {
     return { ok: false, message: `Kenali ${n.name} dahulu (perlukan ≥25% hubungan)!` };
@@ -1936,7 +2040,7 @@ export function startDating(
 ): { ok: boolean; message: string } {
   const n = state.neighbours.find((x) => x.id === neighbourId);
   if (!n) return { ok: false, message: 'Jiran tidak ditemui.' };
-  if(!n.isSingle)return {ok:false,message:'Kenalan ini sudah mempunyai pasangan.'};
+  if(!isPotentialMatch(state,n))return {ok:false,message:'Kenalan ini tidak tersedia untuk hubungan romantik sekarang.'};
   if (n.age < 13 || state.age < 13 || ((n.age < 18) !== (state.age < 18))) {
     return { ok: false, message: 'Hanya remaja 13 tahun ke atas boleh bercinta!' };
   }
@@ -2034,7 +2138,7 @@ export function proposeToNeighbour(
   const chance = getProposalChance(state, neighbourId);
   if (rng() <= chance) {
     const spouse: Spouse = {
-      id: `sp-${Date.now()}-${Math.floor(rng() * 999)}`,
+      id: `sp-${n.id}-${state.spouses.length+state.exes.length}`,
       neighbourId: n.id,
       name: n.name,
       gender: n.gender,
@@ -2077,7 +2181,7 @@ export function divorceSpouse(state: LifeState, spouseId: string, reason: string
   if (idx === -1) return false;
   const [sp] = state.spouses.splice(idx, 1);
   const former = state.neighbours.find((n) => n.id === sp.neighbourId || n.name === sp.name);
-  if (former) { former.isSingle = true; former.romance = 0; former.dating = false; }
+  if (former) { former.isSingle = true; former.romance = 0; former.dating = false; former.isLdr=false; former.proposalRetryAge=state.age+2; }
   const kids = state.children.filter((c) => c.motherOrFatherName === sp.name).length;
   state.exes.unshift({
     id: sp.id,
@@ -2250,9 +2354,12 @@ export function advanceOneYear(state: LifeState, rng: Rng = Math.random): void {
     n.age += 1;
     n.isKid = n.age < 13;
     n.isTeen = n.age >= 13 && n.age < 18;
+    if (n.age === 13 && n.generatedResident) n.isSingle=true;
     if (n.age === 18) n.isSingle = !state.spouses.some(sp=>sp.neighbourId===n.id);
     n.talksThisYear = 0;
+    updateResidentStage(n);
   }
+  refreshCommunity(state,rng);
 
   for (const plot of state.garden) {
     if (plot.cropId && plot.progress < 100) plot.progress = 100;
