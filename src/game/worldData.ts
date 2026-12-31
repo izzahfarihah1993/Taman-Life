@@ -13,7 +13,8 @@ export type LandmarkId =
   | 'police'
   | 'court'
   | 'park'
-  | 'farm';
+  | 'farm'
+  | 'cemetery';
 
 export interface LandmarkDef {
   id: LandmarkId;
@@ -91,12 +92,12 @@ export const WORLD_LANDMARKS: Record<LandmarkId, LandmarkDef> = {
     name: 'Deretan Kedai & Runcit',
     shortName: 'Kedai',
     category: 'komuniti',
-    pos: [-23.5, -18.5],
-    doorPos: [-21.5, -14.2],
+    pos: [-33, -39],
+    doorPos: [-31, -34.7],
     radius: 4.0,
     busStop: true,
     color: '#4d7ca8',
-    desc: 'Beli barang, hadiah, kerja sambilan… atau cuba mencuri (berisiko!).',
+    desc: 'Beli barang, hadiah atau cari kerja sambilan.',
   },
   bus_stand: {
     id: 'bus_stand',
@@ -115,8 +116,8 @@ export const WORLD_LANDMARKS: Record<LandmarkId, LandmarkDef> = {
     name: 'Sekolah Taman Harmoni',
     shortName: 'Sekolah',
     category: 'belajar',
-    pos: [-2.0, -24.0],
-    doorPos: [-2.0, -18.8],
+    pos: [-16, -39],
+    doorPos: [-16, -33.8],
     radius: 4.4,
     hasInterior: true,
     busStop: true,
@@ -128,8 +129,8 @@ export const WORLD_LANDMARKS: Record<LandmarkId, LandmarkDef> = {
     name: 'Perpustakaan Awam',
     shortName: 'Library',
     category: 'belajar',
-    pos: [16.5, -21.0],
-    doorPos: [16.5, -16.8],
+    pos: [16, -39],
+    doorPos: [16, -34.8],
     radius: 4.2,
     hasInterior: true,
     busStop: true,
@@ -141,8 +142,8 @@ export const WORLD_LANDMARKS: Record<LandmarkId, LandmarkDef> = {
     name: 'Hospital Taman Harmoni',
     shortName: 'Hospital',
     category: 'komuniti',
-    pos: [1, -14],
-    doorPos: [1, -9.5],
+    pos: [0, -39],
+    doorPos: [0, -34.5],
     radius: 3.4,
     hasInterior: true,
     busStop: true,
@@ -151,11 +152,11 @@ export const WORLD_LANDMARKS: Record<LandmarkId, LandmarkDef> = {
   },
   masjid: {
     id: 'masjid',
-    name: 'Masjid Al-Harmoni',
-    shortName: 'Masjid',
+    name: 'Surau Al-Harmoni',
+    shortName: 'Surau',
     category: 'komuniti',
     pos: [24.0, 20.5],
-    doorPos: [20.5, 17.6],
+    doorPos: [24, 16.8],
     radius: 4.4,
     busStop: true,
     color: '#2f8a75',
@@ -166,8 +167,8 @@ export const WORLD_LANDMARKS: Record<LandmarkId, LandmarkDef> = {
     name: 'Balai Polis & Lokap',
     shortName: 'Balai Polis',
     category: 'undang',
-    pos: [25.5, -4.5],
-    doorPos: [21.2, -4.5],
+    pos: [33, -39],
+    doorPos: [28.7, -39],
     radius: 4.0,
     hasInterior: true,
     busStop: true,
@@ -179,8 +180,8 @@ export const WORLD_LANDMARKS: Record<LandmarkId, LandmarkDef> = {
     name: 'Mahkamah Daerah',
     shortName: 'Mahkamah',
     category: 'undang',
-    pos: [26.5, 7.5],
-    doorPos: [22.2, 7.5],
+    pos: [33, -23],
+    doorPos: [28.7, -23],
     radius: 4.0,
     hasInterior: true,
     busStop: true,
@@ -198,6 +199,7 @@ export const WORLD_LANDMARKS: Record<LandmarkId, LandmarkDef> = {
     color: '#64aa58',
     desc: 'Taman ceria tempat budak-budak bermain dan remaja bersantai.',
   },
+  cemetery: {id:'cemetery',name:'Tanah Perkuburan Islam & Taman Kenangan',shortName:'Taman Kenangan',category:'komuniti',pos:[36,25],doorPos:[36,18.4],radius:4,color:'#698063',busStop:true,desc:'Ziarah dengan tertib dan kenang keluarga serta jiran yang telah pergi.'},
   farm: {
     id: 'farm',
     name: 'Kandang Lembu & Kambing',
@@ -221,6 +223,7 @@ export const BUS_DESTINATIONS: LandmarkId[] = [
   'masjid',
   'police',
   'court',
+  'cemetery',
 ];
 
 // Neighbour house lots mapped to neighbour indices
@@ -239,6 +242,10 @@ export const NEIGHBOUR_HOUSES: Array<{
   { id: 'n-1', label: 'Rumah Mak Cik Leha', pos: [-19, 8.2], doorPos: [-15.2, 8.2], ry: Math.PI / 2, tier: 0, roof: '#a86448', wall: '#f0e7d8', carColor: '#568072' },
   { id: 'n-2', label: 'Rumah Mei Chen', pos: [17.5, -9], doorPos: [14.2, -9], ry: -Math.PI / 2, tier: 2, roof: '#8f4d42', wall: '#f7f3eb', carColor: '#3f6e91' },
   { id: 'n-3', label: 'Rumah Rizal (T20)', pos: [17.5, 4.2], doorPos: [14.2, 4.2], ry: -Math.PI / 2, tier: 3, roof: '#2d3a45', wall: '#fcfaf5', carColor: '#e6e8ec' },
+  { id: 'n-4', label:'Rumah Jiran Jalan Melur',pos:[0,-14],doorPos:[0,-9.15],ry:0,tier:1,roof:'#7a8ba7',wall:'#f8f0de',carColor:'#a5b6bc' },
+  { id: 'n-5', label:'Rumah Jiran Jalan Kenanga',pos:[-19,-18],doorPos:[-14.5,-18],ry:Math.PI/2,tier:1,roof:'#b96d60',wall:'#f4ead7',carColor:'#bbc4ba' },
+  { id: 'n-6', label:'Rumah Jiran Jalan Cempaka',pos:[17.5,-21],doorPos:[13.0,-21],ry:-Math.PI/2,tier:1,roof:'#62937d',wall:'#fff5e7',carColor:'#e9bd79' },
+  { id: 'n-7', label:'Rumah Jiran Jalan Mawar',pos:[0,-25],doorPos:[0,-20.15],ry:0,tier:0,roof:'#ca965d',wall:'#f8e8df',carColor:'#aaa5b3' },
 ];
 
 export const HOUSE_GARDEN_COUNT_BY_TIER: Record<0 | 1 | 2 | 3 | 4, number> = {

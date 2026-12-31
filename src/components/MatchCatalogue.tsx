@@ -22,13 +22,13 @@ export function MatchCatalogue({life,onConnect,onMeetOnline,onAction,onDate,onPr
  const profiles=useMemo(()=>listCatalogue(life),[life]);
  const knownIds=new Set(life.neighbours.map(n=>n.id));
  const formerNames=new Set(life.exes.map(e=>e.name));
- const virtual=life.neighbours.filter(n=>n.onlineOnly&&n.gender!==life.gender);
+ const virtual=life.neighbours.filter(n=>n.onlineOnly&&n.gender!==life.gender&&n.alive!==false);
  const fresh=profiles.filter(n=>!knownIds.has(n.id));
  const source=view==='browse'?fresh:virtual;
  const filtered=source.filter(n=>(n.name+' '+n.role+' '+PERSONALITY_BM[n.personality]).toLowerCase().includes(query.toLowerCase()));
  const pages=Math.max(1,Math.ceil(filtered.length/SIZE));
  const safePage=Math.min(page,pages-1);
- const active=life.neighbours.find(n=>n.id===chosen&&n.onlineOnly)??(view==='known'?virtual.find(n=>n.id===life.activeFocusNeighbourId):undefined);
+ const active=life.neighbours.find(n=>n.id===chosen&&n.onlineOnly&&n.alive!==false)??(view==='known'?virtual.find(n=>n.id===life.activeFocusNeighbourId):undefined);
  const opposite=life.gender==='guy'?'perempuan':'lelaki';
  const canMarry=life.age>=26&&life.spouses.length<getMaxSpouses(life.gender);
  const button='rounded-lg bg-[#d46888] px-2 py-1.5 text-[10px] font-extrabold text-white disabled:opacity-40 disabled:cursor-not-allowed';

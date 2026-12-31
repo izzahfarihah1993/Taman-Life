@@ -22,7 +22,8 @@ export function childCaregiver(state: LifeState, child: Child): {home: HomeId; a
   const spouse = state.spouses.find(s => s.id === child.parentId || s.name === child.motherOrFatherName);
   if (state.gender === 'girl') return {home:playerHome(state), actor:'player'};
   const other = state.neighbours.find(n => n.id === child.otherParentNeighbourId || n.id === spouse?.neighbourId || n.name === child.motherOrFatherName);
-  if (spouse) return {home:spouseHome(state,spouse),actor:other?.id ?? 'player'};
+  if (spouse) return {home:spouseHome(state,spouse),actor:other?.alive===false?'player':other?.id ?? 'player'};
+  if(other?.alive===false)return {home:playerHome(state),actor:'player'};
   return {home:other ? neighbourHome(other) : 'house',actor:other?.id ?? 'player'};
 }
 export function childMobility(age:number): 'carried'|'stroller'|'walking' {

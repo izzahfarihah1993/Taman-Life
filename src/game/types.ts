@@ -78,6 +78,7 @@ export interface FamilyMember {
   relation: 'father' | 'mother' | 'brother' | 'sister';
   age: number;
   alive: boolean;
+  deathCause?: PassingCause;
   skinTone: string;
   outfitColor: string;
   hairColor: string;
@@ -124,6 +125,12 @@ export interface Child {
   motherOrFatherName: string;
   parentId?: string;
   otherParentNeighbourId?: string;
+  alive?: boolean;
+  adoptedOut?: boolean;
+  movedOut?: boolean;
+  partnerName?: string;
+  marriedAtAge?: number;
+  deathCause?: PassingCause;
   skinTone: string;
   outfitColor: string;
   hairColor: string;
@@ -151,6 +158,8 @@ export interface Neighbour {
   routine: 'bus' | 'gerai' | 'library' | 'school' | 'park' | 'police' | 'court' | 'masjid' | 'home' | 'stall' | 'shop';
   talksThisYear: number;
   houseDoorId?: string;
+  alive?: boolean;
+  deathCause?: PassingCause;
   onlineOnly?: boolean; // fictional contact, hidden from the 3D world until marriage
   proposalRetryAge?: number;
   generatedResident?: boolean;
@@ -323,8 +332,18 @@ export interface ActiveEvent {
   targetNeighbourId?: string;
 }
 
+export type PassingCause = 'usia lanjut'|'sakit'|'kemalangan'|'komplikasi kelahiran'|'keguguran';
+export interface MemorialEntry {
+  id:string; name:string; age:number; year:number; cause:PassingCause; relation:string; infant:boolean;
+}
+export interface Pregnancy {
+  spouse:Spouse;
+  conceivedAtAge:number;
+  motherIsPlayer:boolean;
+  motherAge:number;
+}
 export interface DeathSummary {
-  cause: 'rejected' | 'early_death' | 'old_age' | 'max_age_101' | 'murdered';
+  cause: 'rejected' | 'early_death' | 'old_age' | 'max_age_101' | 'murdered' | 'childbirth';
   title: string;
   subtitle: string;
   finalAge: number;
@@ -391,6 +410,11 @@ export interface LifeState {
   spouses: Spouse[];
   exes: ExSpouse[];
   children: Child[];
+  memorials: MemorialEntry[];
+  widowed: Spouse[];
+  pregnancy: Pregnancy|null;
+  lastBabyAttemptAge: number|null;
+  lastPregnancyEndedAge: number|null;
   neighbours: Neighbour[];
   pets: NeighborhoodPet[];
   farmAnimals: FarmAnimal[];

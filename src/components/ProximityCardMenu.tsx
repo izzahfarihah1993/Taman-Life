@@ -81,7 +81,7 @@ interface ProximityCardMenuProps {
   onEnterInterior: (kind: InteriorKind, label: string, neighbourId?: string) => void;
   onLandmarkAction: (
     landmark: string,
-    action: 'eat' | 'pray' | 'sedekah' | 'study_school' | 'study_library' | 'buy_gift' | 'help_ibu',
+    action: 'eat' | 'pray' | 'sedekah' | 'study_school' | 'study_library' | 'buy_gift' | 'help_ibu' | 'memorial',
   ) => void;
   onBoardBus: (dest: LandmarkId) => void;
   onSteal: (sourceLabel: string) => void;
@@ -271,7 +271,8 @@ export function ProximityCardMenu(props: ProximityCardMenuProps) {
     headerSub = lm.desc;
     headerColor = lm.color;
 
-    if (lm.id === 'hospital') {
+    if(lm.id==='cemetery'){cards=[{id:'memorial',title:'Ziarah & Kenangan',desc:'Baca rekod keluarga dan jiran dengan tertib.',hint:life.memorials.length+' kenangan',icon:Heart,iconColor:'#698063',accent:true,onClick:()=>props.onLandmarkAction(lm.name,'memorial')}];}
+    else if (lm.id === 'hospital') {
       cards=[{id:'enter-h',title:'Masuk Hospital',desc:'Berjumpa petugas di ruang menunggu dan dapatkan rawatan.',hint:'Masuk 3D',accent:true,icon:Stethoscope,iconColor:'#278e99',onClick:()=>props.onEnterInterior('hospital',lm.name)}];
     } else if (lm.id === 'school') {
       cards = [
@@ -299,7 +300,7 @@ export function ProximityCardMenu(props: ProximityCardMenuProps) {
     } else if (lm.id === 'masjid') {
       cards = [
         { id: 'pray', title: 'Solat & Tenangkan Hati', desc: 'Hapuskan tekanan hidup dan tambah ketenangan.', hint: '+9 Ceria · -14 Stres', accent: true, icon: Sparkles, iconColor: '#2f8a75', onClick: () => props.onLandmarkAction(lm.name, 'pray') },
-        { id: 'sedekah', title: 'Sedekah Tabung Masjid', desc: 'Kongsi rezeki bersama penduduk taman.', hint: 'RM 50 · +6 Rep', icon: HandHeart, iconColor: '#3f7d65', disabled: life.stats.money < 50, onClick: () => props.onLandmarkAction(lm.name, 'sedekah') },
+        { id: 'sedekah', title: 'Sedekah Tabung Surau', desc: 'Kongsi rezeki bersama penduduk taman.', hint: 'RM 50 · +6 Rep', icon: HandHeart, iconColor: '#3f7d65', disabled: life.stats.money < 50, onClick: () => props.onLandmarkAction(lm.name, 'sedekah') },
       ];
     } else if (lm.id === 'bus_stand') {
       const fare = getBusFare(life);

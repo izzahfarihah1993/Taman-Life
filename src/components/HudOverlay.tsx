@@ -22,6 +22,7 @@ import {
 import { useEffect,useState } from 'react';
 import { MatchCatalogue } from './MatchCatalogue';
 import { PersonPortrait } from './PersonPortrait';
+import {maritalStatus,babyRequirement,adultChildMatches} from '../game/lifeCycle';
 import {
   BRACKET_INFO,
   CARS,
@@ -95,7 +96,7 @@ interface HudOverlayProps {
   onExitInterior: () => void;
   onLandmarkAction: (
     landmark: string,
-    action: 'eat' | 'pray' | 'sedekah' | 'study_school' | 'study_library' | 'buy_gift' | 'help_ibu',
+    action: 'eat' | 'pray' | 'sedekah' | 'study_school' | 'study_library' | 'buy_gift' | 'help_ibu' | 'memorial',
   ) => void;
   onBoardBus: (dest: LandmarkId) => void;
   onSteal: (sourceLabel: string) => void;
@@ -105,6 +106,10 @@ interface HudOverlayProps {
   onMeetOnline: () => void;
   onConnectCatalogue:(id:string)=>void;
   jodohRequest:number;
+  memorialRequest:number;
+  onTamanMoment:()=>void;
+  onAdoptOut:(id:string)=>void;
+  onMarryChild:(id:string,partnerId:string)=>void;
   onEndDating: (id:string)=>void;
   onQualityTime: (id:string)=>void;
 }
@@ -115,9 +120,11 @@ export function HudOverlay(props: HudOverlayProps) {
   const [workSub,setWorkSub]=useState<'part'|'career'>('part');
   const [peopleSearch,setPeopleSearch]=useState('');
   const [singlesOnly,setSinglesOnly]=useState(false);
-  const [peopleSub, setPeopleSub] = useState<'active' | 'family' | 'log' | 'online'>('active');
+  const [peopleSub, setPeopleSub] = useState<'active' | 'family' | 'log' | 'online' | 'memorial'>('active');
 
   useEffect(()=>{if(props.jodohRequest>0)setPeopleSub('online');},[props.jodohRequest]);
+  useEffect(()=>{if(props.memorialRequest>0)setPeopleSub('memorial');},[props.memorialRequest]);
+  const [childMatch,setChildMatch]=useState<string|null>(null);
 
   const normalizedTab: 'today' | 'people' | 'places' | 'yard' | 'home' | 'work' =
     activeTab === 'garden' || activeTab === 'pets'
@@ -145,12 +152,12 @@ export function HudOverlay(props: HudOverlayProps) {
       ? life.neighbours.find((n) => n.id === nearby.id)
       : undefined) ??
     (life.activeFocusNeighbourId
-      ? life.neighbours.find((n) => n.id === life.activeFocusNeighbourId && !n.onlineOnly)
+      ? life.neighbours.find((n) => n.id === life.activeFocusNeighbourId && !n.onlineOnly&&n.alive!==false)
       : undefined) ??
     (life.activePartnerId
-      ? life.neighbours.find((n) => n.id === life.activePartnerId && !n.onlineOnly)
+      ? life.neighbours.find((n) => n.id === life.activePartnerId && !n.onlineOnly&&n.alive!==false)
       : undefined) ??
-    life.neighbours[0];
+    life.neighbours.find(n=>!n.onlineOnly&&n.alive!==false);
 
   const isNear = (kind: NearbyInteractable['kind'], id: string) =>
     nearby?.kind === kind && nearby?.id === id;
@@ -190,7 +197,7 @@ export function HudOverlay(props: HudOverlayProps) {
             <span>·</span>
             <span>{life.bracket}</span>
             <span>·</span>
-            <span>{STAGE_LABEL_BM[life.stage]}</span>
+            <span>{STAGE_LABEL_BM[life.stage]}</span><span>· {maritalStatus(life)}</span>
             <span>·</span>
             <span>SPM {Math.round(life.spmPoints)}</span>
           </div>
@@ -373,7 +380,7 @@ export function HudOverlay(props: HudOverlayProps) {
                         {life.birthOrderLabel} · Ayah: {life.fatherJob} · Ibu: {life.motherJob}
                       </div>
                       <div className="text-[10.5px] font-medium text-[#6e5a46]">
-                        {life.age < 4 ? 'Dijaga Ibu & Ayah · Tekan +1 Thn untuk membesar' : life.age < 7 ? 'Masa bermain & belajar dengan keluarga' : life.schoolLabel}{life.spmGrade ? ` · SPM: ${life.spmGrade}` : ''}
+                        {life.age < 4 ? 'Dijaga keluarga · Tekan +1 Thn untuk membesar' : life.age < 7 ? 'Masa bermain & belajar dengan keluarga' : life.schoolLabel}{life.spmGrade ? ` · SPM: ${life.spmGrade}` : ''}
                         <div>{life.bracket==='B40'?'B40 · bina kejayaan dengan usaha, kerja sambilan dan biasiswa merit':`${life.bracket} · bantuan yuran keluarga ${BRACKET_INFO[life.bracket].tuitionSupport*100}% · sokongan tuisyen +${BRACKET_INFO[life.bracket].tutoringPerYear} SPM/tahun`}</div>
                       </div>
                     </div>
@@ -387,6 +394,7 @@ export function HudOverlay(props: HudOverlayProps) {
                       <MiniTile label="Ulang Kaji" hint="+SPM" onClick={() => props.onDoActivity('study')} />
                       <MiniTile label="Klinik" hint="RM450" onClick={() => props.onDoActivity('clinic')} />
                       <MiniTile label="Cuti" hint="RM2.2k" onClick={() => props.onDoActivity('vacation')} />
+                      <MiniTile label="Cerita Taman" hint="🎲 Aktiviti rawak" onClick={props.onTamanMoment}/>
                       </>}
                     </div>
                   </div>
@@ -404,13 +412,12 @@ export function HudOverlay(props: HudOverlayProps) {
                           Keluarga ({life.family.length})
                         </button>
                         <button type="button" onClick={() => setPeopleSub('online')} className={`cursor-pointer rounded px-2 py-0.5 text-[10px] font-bold ${peopleSub === 'online' ? 'bg-[#fffaf0] text-[#33271c]' : 'text-[#6e5a46]'}`}>💗 Cari Jodoh</button>
+                        <button type="button" onClick={() => setPeopleSub('memorial')} className={`cursor-pointer rounded px-2 py-0.5 text-[10px] font-bold ${peopleSub==='memorial'?'bg-[#fffaf0] text-[#33271c]':'text-[#6e5a46]'}`}>Kenangan ({life.memorials.length})</button>
                         <button type="button" onClick={() => setPeopleSub('log')} className={`cursor-pointer rounded px-2 py-0.5 text-[10px] font-bold ${peopleSub === 'log' ? 'bg-[#fffaf0] text-[#33271c]' : 'text-[#6e5a46]'}`}>
                           Diari ({life.spouses.length}/{maxSpouses})
                         </button>
                       </div>
-                      {life.spouses.length > 0 && (
-                        <MiniBtn label="+ Anak" accent onClick={() => props.onHaveChild(life.spouses[0].id)} />
-                      )}
+                      {life.pregnancy&&<span className="rounded-lg bg-[#f4d9e4] px-2 py-1 text-[10px] font-bold text-[#733953]">🤰 Menanti kelahiran</span>}
                     </div>
 
                     {peopleSub === 'active' && focusNeighbour && (
@@ -452,12 +459,12 @@ export function HudOverlay(props: HudOverlayProps) {
 
                         <div className="min-w-0">
                           <div className="mb-1 flex flex-wrap items-center gap-1 text-[10px]">
-                            <strong>{life.neighbours.filter(n=>!n.onlineOnly).length} Penduduk</strong>
+                            <strong>{life.neighbours.filter(n=>!n.onlineOnly&&n.alive!==false).length} Penduduk</strong>
                             <input aria-label="Cari penduduk" placeholder="Cari nama…" value={peopleSearch} onChange={e=>setPeopleSearch(e.target.value)} className="min-w-0 flex-1 rounded border border-[#e4d3ba] bg-white px-1.5 py-1"/>
                             <button type="button" aria-pressed={singlesOnly} onClick={()=>setSinglesOnly(v=>!v)} className={`rounded px-2 py-1 font-bold ${singlesOnly?'bg-[#d46888] text-white':'bg-[#efe1ca] text-[#5c4938]'}`}>Bujang</button>
                           </div>
                           <div className="grid max-h-[160px] grid-cols-2 gap-1 overflow-y-auto sm:grid-cols-3 md:grid-cols-4">
-                          {life.neighbours.filter((n) => n.id !== focusNeighbour.id && !n.onlineOnly && (!singlesOnly||isPotentialMatch(life,n)) && n.name.toLowerCase().includes(peopleSearch.toLowerCase())).map((n) => (
+                          {life.neighbours.filter((n) => n.id !== focusNeighbour.id && !n.onlineOnly && n.alive!==false && (!singlesOnly||isPotentialMatch(life,n)) && n.name.toLowerCase().includes(peopleSearch.toLowerCase())).map((n) => (
                             <button
                               key={n.id}
                               type="button"
@@ -484,8 +491,10 @@ export function HudOverlay(props: HudOverlayProps) {
                       <MatchCatalogue key={props.jodohRequest} life={life} onConnect={props.onConnectCatalogue} onMeetOnline={props.onMeetOnline} onAction={props.onNeighbourAction} onDate={props.onStartDating} onPropose={props.onPropose} onBreakup={props.onEndDating}/>
                     )}
                     {peopleSub === 'family' && (
-                      <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+                      <div className="grid max-h-[310px] grid-cols-2 gap-1.5 overflow-y-auto sm:grid-cols-4">
                         {life.age>=18&&life.spouses.length<maxSpouses&&<button type="button" className="col-span-full rounded-xl bg-[#d46888] px-3 py-2 text-xs font-extrabold text-white" onClick={()=>setPeopleSub('online')}>💗 Cari Jodoh{life.exes.length?' Baru':''}</button>}
+                        <div className="col-span-full rounded-lg bg-[#f7efe0] p-2 text-[11px] font-bold text-[#5c4938]">{maritalStatus(life)} · Anak {life.children.length}/7 {life.pregnancy?' · Menanti kelahiran tahun hadapan':''}</div>
+                        {life.widowed.map(sp=><div key={sp.id} className="flex items-center gap-2 rounded-xl border border-[#e4d3ba] bg-[#eee9e1] px-2 py-1.5"><PersonPortrait person={sp} size={36}/><div><strong>{sp.name}</strong><div className="text-[10px] text-[#78634e]">Dalam kenangan · Meninggal dunia</div></div></div>)}
                         {life.spouses.map(sp=>(
                           <div key={sp.id} className="col-span-2 rounded-xl border-2 border-[#d46888] bg-[#fdf0f4] px-2 py-1.5">
                             <div className="flex items-center gap-2"><PersonPortrait person={sp} size={44}/><div><div className="font-extrabold text-[#5a3542]">{life.gender==='guy'?'Isteri':'Suami'} · {sp.name} · {sp.age}t</div>
@@ -493,29 +502,37 @@ export function HudOverlay(props: HudOverlayProps) {
                             <div className="mt-1 flex flex-wrap gap-1">
                               {sp.neighbourId&&<MiniBtn label="Jumpa pasangan" onClick={()=>props.onWalkTo('neighbour',sp.neighbourId!)} />}
                               <MiniBtn label="Luang Masa" accent onClick={()=>props.onQualityTime(sp.id)} />
-                              <MiniBtn label="+ Anak" accent onClick={()=>props.onHaveChild(sp.id)} />
+                              <button type="button" title={babyRequirement(life,sp.id)??'Cuba menimang cahaya mata'} disabled={!!babyRequirement(life,sp.id)} className="rounded-lg bg-[#d46888] px-2 py-1 text-[10px] font-extrabold text-white disabled:opacity-40" onClick={()=>props.onHaveChild(sp.id)}>Cuba Dapat Anak</button>
                               <MiniBtn label="Bercerai" onClick={()=>{if(window.confirm('Bercerai dengan '+sp.name+'?'))props.onDivorce(sp.id);}} />
                             </div>
+                            {babyRequirement(life,sp.id)&&<div className="mt-1 text-[9px] text-[#78634e]">{babyRequirement(life,sp.id)}</div>}
                           </div>
                         ))}
                         {life.children.map(c=>(
                           <div key={c.id} className="rounded-xl border border-[#e4d3ba] bg-[#fff7ec] px-2 py-1.5">
-                            <div className="font-extrabold text-[#33271c]">{c.name} · {c.age}t</div>
-                            <div className="text-[10px] text-[#78634e]">{c.age===0?'👶 Didukung Ibu':c.age<4?'🍼 Dalam stroller':'🚶 Berjalan sendiri'}</div>
+                            <div className="flex items-center gap-1.5"><PersonPortrait person={c} size={34}/><div><div className="font-extrabold text-[#33271c]">{c.name} · {c.age}t</div>
+                            <div className="text-[10px] text-[#78634e]">{c.alive===false?'Dalam kenangan':c.adoptedOut?'Dijaga keluarga angkat':c.movedOut?'Keluarga sendiri · '+c.partnerName:c.age===0?'👶 Didukung penjaga':c.age<4?'🍼 Dalam stroller':'🚶 Berjalan sendiri'}</div></div></div>
+                            {c.alive!==false&&!c.movedOut&&c.age<=1&&<button type="button" className="mt-1 rounded border border-[#d5c4b0] px-1 py-0.5 text-[9px] font-bold" onClick={()=>{if(window.confirm('Dalam permainan, serahkan penjagaan '+c.name+' kepada keluarga angkat? Rekod keluarga akan kekal.'))props.onAdoptOut(c.id);}}>Keluarga Angkat</button>}
+                            {c.alive!==false&&!c.movedOut&&c.age>=21&&<button type="button" className="mt-1 rounded bg-[#d46888] px-1.5 py-1 text-[10px] font-bold text-white" onClick={()=>setChildMatch(childMatch===c.id?null:c.id)}>Bantu Anak Cari Jodoh</button>}
+                            {childMatch===c.id&&!c.movedOut&&c.alive!==false&&adultChildMatches(life,c).map(p=><button key={p.id} type="button" onClick={()=>{props.onMarryChild(c.id,p.id);setChildMatch(null);}} className="mt-1 flex w-full items-center gap-1 rounded bg-[#fff1e8] p-1 text-left text-[9px] font-bold"><PersonPortrait person={p} size={26}/>{p.name} · {p.age}t</button>)}
                           </div>
                         ))}
                         {life.family.map((f) => (
                           <div key={f.id} className="flex items-center justify-between gap-1.5 rounded-xl border border-[#e4d3ba] bg-[#f7efe0] px-2 py-1.5">
                             <div className="min-w-0">
                               <div className="truncate text-[10.5px] font-extrabold text-[#33271c]">{RELATION_LABEL_BM[f.relation]} · {f.name}</div>
-                              <div className="truncate text-[9.5px] text-[#6e5a46]">{f.jobLabel} · {f.bond}%</div>
+                              <div className="truncate text-[9.5px] text-[#6e5a46]">{f.alive?f.jobLabel+' · '+f.age+'t · '+f.bond+'%':'Meninggal dunia · '+f.age+'t'}</div>
                             </div>
-                            <MiniBtn label="Pergi" onClick={() => props.onWalkTo('family', f.id)} />
+                            {f.alive&&<MiniBtn label="Pergi" onClick={() => props.onWalkTo('family', f.id)} />}
                           </div>
                         ))}
                       </div>
                     )}
 
+                    {peopleSub==='memorial'&&<div className="rounded-xl border border-[#d5daca] bg-[#f3f5ea] p-2">
+                      <div className="flex items-center justify-between"><strong>🌿 Taman Kenangan · {life.memorials.length}</strong><MiniBtn label="Ziarah" onClick={()=>props.onWalkTo('landmark','cemetery')}/></div>
+                      <div className="max-h-[180px] overflow-y-auto text-[10px]">{life.memorials.length===0?'Belum ada rekod pemergian.':life.memorials.slice().reverse().map(m=><div key={m.id} className="my-1 rounded bg-[#fffaf0] px-2 py-1"><strong>{m.name}</strong> · {m.relation} · {m.infant?'Si kecil':m.age+' tahun'} · {m.cause} · Tahun hidup {m.year}</div>)}</div>
+                    </div>}
                     {peopleSub === 'log' && (
                       <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
                         <div className="text-[10.5px] text-[#5c4938]">

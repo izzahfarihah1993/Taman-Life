@@ -55,7 +55,7 @@ export function connectCatalogue(state:LifeState,id:string):{ok:boolean;message:
  if(!match||match[1]!==gender||Number(match[2])>=CATALOGUE_SIZE)return {ok:false,message:'Profil tidak tersedia.'};
  const old=state.neighbours.find(n=>n.id===id);
  if(old){
-  if(!old.onlineOnly||!old.isSingle)return {ok:false,message:'Profil ini tidak tersedia untuk kenalan baru.'};
+  if(old.alive===false||!old.onlineOnly||!old.isSingle)return {ok:false,message:'Profil ini tidak tersedia untuk kenalan baru.'};
   state.activeFocusNeighbourId=old.id;return {ok:true,message:'Sambung berkenalan dengan '+old.name+'!'};
  }
  const n=catalogueProfile(gender,Number(match[2]),state.age);

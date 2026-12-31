@@ -2,11 +2,22 @@ export interface Rect {minX:number;maxX:number;minZ:number;maxZ:number}
 export type Point = [number,number];
 export const PAD = 0.55;
 export function blocked(p:Point, rects:Rect[],pad=PAD): boolean {
-  return p[0]<-31 || p[0]>31 || p[1]<-28 || p[1]>31 || rects.some(r=>p[0]>r.minX-pad && p[0]<r.maxX+pad && p[1]>r.minZ-pad && p[1]<r.maxZ+pad);
+  return p[0]<-45 || p[0]>45 || p[1]<-45 || p[1]>34 || rects.some(r=>p[0]>r.minX-pad && p[0]<r.maxX+pad && p[1]>r.minZ-pad && p[1]<r.maxZ+pad);
 }
-export function clear(a:Point,b:Point,rects:Rect[]):boolean {
-  const steps=Math.ceil(Math.hypot(a[0]-b[0],a[1]-b[1])*4);
-  for(let i=0;i<=steps;i++){const t=steps?i/steps:0;if(blocked([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],rects))return false;}
+export function clear(a:Point,b:Point,rects:Rect[]):boolean{
+  if(blocked(a,rects)||blocked(b,rects))return false;
+  // Exact segment-vs-padded-rectangle slab test; avoids thousands of tiny
+  // samples on longer routes to the rear service district.
+  for(const r of rects){
+    let from=0,to=1,hit=true;
+    const ranges:[[number,number],[number,number]]=[[r.minX-PAD+1e-5,r.maxX+PAD-1e-5],[r.minZ-PAD+1e-5,r.maxZ+PAD-1e-5]];
+    for(let i=0;i<2;i++){
+      const d=b[i]-a[i],lo=ranges[i][0],hi=ranges[i][1];
+      if(Math.abs(d)<1e-9){if(a[i]<lo||a[i]>hi){hit=false;break;}}
+      else{const first=(lo-a[i])/d,last=(hi-a[i])/d;from=Math.max(from,Math.min(first,last));to=Math.min(to,Math.max(first,last));if(from>to){hit=false;break;}}
+    }
+    if(hit)return false;
+  }
   return true;
 }
 export function nearestOpen(p:Point,rects:Rect[]):Point {

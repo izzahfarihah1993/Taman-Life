@@ -214,7 +214,7 @@ export function createMasjidBuilding(): THREE.Group {
   arch.position.set(0, 1.2, 3.62);
   g.add(arch);
 
-  const sign = makeSignBoard('MASJID AL-HARMONI', '#216b5b', '#fff8e0', 4.4, 0.78);
+  const sign = makeSignBoard('SURAU AL-HARMONI', '#216b5b', '#fff8e0', 4.4, 0.78);
   sign.position.set(0, 3.25, 3.7);
   g.add(sign);
 

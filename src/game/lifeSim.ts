@@ -20,6 +20,8 @@ import {
   SURNAMES,
   UNI_COURSES,
 } from './content';
+import {familyMortality,resolvePregnancy} from './lifeCycle';
+import {buildTamanMoment} from './tamanMoments';
 import { NEIGHBOUR_HOUSES, WORLD_LANDMARKS } from './worldData';
 import type {
   ActiveEvent,
@@ -354,6 +356,7 @@ export function createInitialLife(
     spouses: [],
     exes: [],
     children: [],
+    memorials:[],widowed:[],pregnancy:null,lastBabyAttemptAge:null,lastPregnancyEndedAge:null,
     neighbours,
     pets: PET_PRESETS.map((p) => ({
       id: p.id,
@@ -423,7 +426,7 @@ export function createInitialLife(
 
 export function canEnterNeighbourHouse(state: LifeState, neighbourId: string): boolean {
   const n = state.neighbours.find((x) => x.id === neighbourId);
-  if (!n) return false;
+  if (!n||n.alive===false) return false;
   return n.relationship >= 80;
 }
 
@@ -435,7 +438,7 @@ export function enterInterior(
 ): { ok: boolean; message: string } {
   if (kind === 'neighbour' && neighbourId) {
     const n = state.neighbours.find((x) => x.id === neighbourId);
-    if (!n) return { ok: false, message: 'Jiran tidak ditemui.' };
+    if (!n||n.alive===false) return { ok: false, message: 'Jiran tidak ditemui.' };
     if (n.relationship < 80 && !state.spouses.some(sp=>sp.neighbourId===n.id||sp.name===n.name)) {
       const msg = `Perlukan 80% hubungan untuk masuk rumah ${n.name}! (Sekarang ${n.relationship}%)`;
       state.lastToast = msg;
@@ -464,9 +467,10 @@ export function applyAsramaFastTrack(state: LifeState): void {
   state.age = 17;
   state.yearProgress = 0;
   for (const member of state.family) {
-    member.age += yearsJumped;
+    if(member.alive)member.age += yearsJumped;
   }
   for (const n of state.neighbours) {
+    if(n.alive===false)continue;
     n.age += yearsJumped;
     n.isKid=n.age<13; n.isTeen=n.age>=13&&n.age<18;
     if(n.age>=18 && n.age-yearsJumped<18)n.isSingle=true;
@@ -1142,6 +1146,7 @@ export function buildEventForAge(state: LifeState, rng: Rng): ActiveEvent | null
     };
   }
 
+  if(age>=4&&rng()<.38)return buildTamanMoment(state,rng);
   return null;
 }
 
@@ -1554,9 +1559,10 @@ export function selectPartTimeJob(state: LifeState, partTimeId: string | null): 
   return true;
 }
 export function tuitionFunding(state:LifeState,course:UniCourse):{paidByFamily:number;scholarship:number;ownFee:number}{
-  const paidByFamily=Math.round(course.tuitionPerYear*BRACKET_INFO[state.bracket].tuitionSupport);
+  const hasParent=state.family.some(f=>f.alive&&(f.relation==='mother'||f.relation==='father'));
+  const paidByFamily=Math.round(course.tuitionPerYear*(hasParent?BRACKET_INFO[state.bracket].tuitionSupport:0));
   const remaining=course.tuitionPerYear-paidByFamily;
-  const scholarship=state.bracket==='B40'?Math.round(remaining*(state.spmPoints>=86?1:state.spmPoints>=74?.5:0)):0;
+  const scholarship=(state.bracket==='B40'||!hasParent)?Math.round(remaining*(state.spmPoints>=86?1:state.spmPoints>=74?.5:0)):0;
   return {paidByFamily,scholarship,ownFee:remaining-scholarship};
 }
 export function projectedSalary(state:LifeState,job:JobDef):number{
@@ -1817,7 +1823,7 @@ export function advanceJailDay(state: LifeState): void {
 export function visitLandmarkAction(
   state: LifeState,
   landmark: string,
-  action: 'eat' | 'pray' | 'sedekah' | 'study_school' | 'study_library' | 'buy_gift' | 'help_ibu',
+  action: 'eat' | 'pray' | 'sedekah' | 'study_school' | 'study_library' | 'buy_gift' | 'help_ibu' | 'memorial',
 ): { ok: boolean; message: string } {
   if (action === 'eat') {
     if (state.stats.money < 12) return { ok: false, message: 'Perlukan RM 12 untuk makan.' };
@@ -1834,14 +1840,15 @@ export function visitLandmarkAction(
     state.stats.reputation = clamp(state.stats.reputation + 3);
     const mom = state.family.find((f) => f.relation === 'mother');
     if (mom) mom.bond = clamp(mom.bond + 6);
-    state.lastToast = 'Membantu gerai nasi lemak Ibu (+RM 180)!';
+    state.lastToast = 'Membantu gerai nasi lemak (+RM 180)!';
     return { ok: true, message: state.lastToast };
   }
+  if(action==='memorial'){state.stats.stress=clamp(state.stats.stress-4);state.lastToast='Mengenang keluarga dan jiran yang telah pergi.';return {ok:true,message:state.lastToast};}
   if (action === 'pray') {
     state.stats.happiness = clamp(state.stats.happiness + 9);
     state.stats.stress = clamp(state.stats.stress - 14);
     state.stats.reputation = clamp(state.stats.reputation + 2);
-    state.lastToast = 'Jiwa terasa tenang di Masjid Al-Harmoni.';
+    state.lastToast = 'Jiwa terasa tenang di Surau Al-Harmoni.';
     return { ok: true, message: state.lastToast };
   }
   if (action === 'sedekah') {
@@ -1849,7 +1856,7 @@ export function visitLandmarkAction(
     state.stats.money -= 50;
     state.stats.reputation = clamp(state.stats.reputation + 6);
     state.stats.happiness = clamp(state.stats.happiness + 10);
-    state.lastToast = 'Bersedekah di tabung masjid (+6 Rep)!';
+    state.lastToast = 'Bersedekah di tabung surau (+6 Rep)!';
     return { ok: true, message: state.lastToast };
   }
   if (action === 'study_school' && state.age < 7) return {ok:false,message:'Masuk sekolah apabila berumur 7 tahun. Boleh membaca buku bersama keluarga dahulu!'};
@@ -1920,22 +1927,28 @@ function createCommunityPerson(state:LifeState,gender:Gender,age:number,online:b
   return n;
 }
 function updateResidentStage(n:Neighbour){
-  if(!n.generatedResident)return;
+  if(!n.generatedResident){
+    if(n.age>=68){n.role='Pesara';n.routine='park';}
+    else if(n.age>=18&&(n.role.includes('Pelajar')||n.role==='Budak Taman'||n.role.includes('Pengawas')||n.role.includes('Kapten Bola'))){
+      n.role=n.adultRole??'Pekerja Taman Harmoni';n.routine=n.adultRoutine??'gerai';
+    }
+    return;
+  }
   n.role=n.age<7?'Budak Taman':n.age<18?'Pelajar Sekolah':n.age>=68?'Pesara':n.adultRole??'Penduduk Taman';
   n.routine=n.age<7?'park':n.age<18?'school':n.age>=68?'park':n.adultRoutine??'home';
 }
 export function isPotentialMatch(state:LifeState,n:Neighbour):boolean{
-  return n.gender!==state.gender&&n.isSingle&&n.age>=13&&state.age>=13&&
+  return n.alive!==false&&n.gender!==state.gender&&n.isSingle&&n.age>=13&&state.age>=13&&
     (n.age<18)===(state.age<18)&&(n.proposalRetryAge??0)<=state.age;
 }
 export function refreshCommunity(state:LifeState,rng:Rng=Math.random){
   if(state.age<18||state.age%4!==0)return;
   // Limit on-screen growth to protect low-memory laptops; online contacts remain unlimited.
-  const local=state.neighbours.filter(n=>!n.onlineOnly);
+  const local=state.neighbours.filter(n=>!n.onlineOnly&&n.alive!==false);
   if(local.length>=42)return;
   for(const gender of ['girl','guy'] as const){
     const count=local.filter(n=>n.gender===gender&&n.isSingle&&n.age>=18&&Math.abs(n.age-state.age)<=12&&(n.proposalRetryAge??0)<=state.age).length;
-    if(count<6&&state.neighbours.filter(n=>!n.onlineOnly).length<42){
+    if(count<6&&state.neighbours.filter(n=>!n.onlineOnly&&n.alive!==false).length<42){
       const newcomer=createCommunityPerson(state,gender,Math.max(18,Math.min(95,state.age+randInt(-4,4,rng))),false,rng);
       state.neighbours.push(newcomer);
       addLog(state,`${newcomer.name}, ${newcomer.role}, baru berpindah ke Taman Harmoni!`,'good');
@@ -1985,7 +1998,7 @@ export function interactNeighbour(
   action: 'talk' | 'gift' | 'flirt' | 'help',
 ): { ok: boolean; message: string } {
   const n = state.neighbours.find((x) => x.id === neighbourId);
-  if (!n) return { ok: false, message: 'Jiran tidak ditemui.' };
+  if (!n||n.alive===false) return { ok: false, message: 'Jiran tidak ditemui.' };
   state.activeFocusNeighbourId = n.id;
 
   if (action === 'talk') {
@@ -2039,7 +2052,7 @@ export function startDating(
   neighbourId: string,
 ): { ok: boolean; message: string } {
   const n = state.neighbours.find((x) => x.id === neighbourId);
-  if (!n) return { ok: false, message: 'Jiran tidak ditemui.' };
+  if (!n||n.alive===false) return { ok: false, message: 'Jiran tidak ditemui.' };
   if(!isPotentialMatch(state,n))return {ok:false,message:'Kenalan ini tidak tersedia untuk hubungan romantik sekarang.'};
   if (n.age < 13 || state.age < 13 || ((n.age < 18) !== (state.age < 18))) {
     return { ok: false, message: 'Hanya remaja 13 tahun ke atas boleh bercinta!' };
@@ -2094,7 +2107,7 @@ export function getMaxSpouses(gender: Gender): number {
 
 export function getProposalChance(state: LifeState, neighbourId: string): number {
   const n = state.neighbours.find((x) => x.id === neighbourId);
-  if (!n) return 0;
+  if (!n||n.alive===false) return 0;
   let chance = 0.22 + (n.relationship / 100) * 0.45 + (n.romance / 100) * 0.2;
   if (n.dating) chance += 0.14;
   if (state.stats.reputation >= 60) chance += 0.08;
@@ -2114,7 +2127,7 @@ export function proposeToNeighbour(
     return { accepted: false, message: 'Tunggu umur 26 tahun untuk mendirikan rumah tangga!' };
   }
   const n = state.neighbours.find((x) => x.id === neighbourId);
-  if (!n || !n.isSingle) return { accepted: false, message: 'Jiran ini tidak bujang.' };
+  if (!n || n.alive===false || !n.isSingle) return { accepted: false, message: 'Jiran ini tidak bujang.' };
   if(n.age<18)return {accepted:false,message:'Pasangan mesti sudah dewasa.'};
   if((n.proposalRetryAge??0)>state.age)return {accepted:false,message:'Beri ruang kepadanya. Anda boleh mengenali orang lain.'};
   if(n.onlineOnly&&(!n.dating||n.relationship<100))return {accepted:false,message:'Kenali pasangan online dan bercinta rasmi dahulu.'};
@@ -2204,7 +2217,7 @@ export function haveChild(
   rng: Rng = Math.random,
 ): { ok: boolean; message: string } {
   if (state.spouses.length === 0) return { ok: false, message: 'Berkahwin dahulu untuk menimang cahaya mata!' };
-  if (state.children.length >= 6) return { ok: false, message: 'Rumah sudah meriah dengan 6 orang anak!' };
+  if (state.children.length >= 7) return { ok: false, message: 'Had tujuh orang anak sepanjang kehidupan.' };
   const sp = state.spouses.find((s) => s.id === spouseId) ?? state.spouses[0];
   const isBoy = rng() < 0.5;
   const childName = isBoy ? pick(GUY_NAMES, rng) : pick(GIRL_NAMES, rng);
@@ -2300,6 +2313,8 @@ export function triggerDeath(state: LifeState, cause: DeathSummary['cause']): vo
   } else if (cause === 'murdered') {
     title = 'Mati Dibunuh — Dendam Anak Guam';
     subtitle = 'Akibat menganiaya tahanan demi wang gelap di mahkamah!';
+  } else if (cause === 'childbirth') {
+    title = 'Pergi Terlalu Awal';subtitle = 'Meninggal dunia akibat komplikasi kelahiran. Kenangan keluarga tetap abadi.';
   } else if (cause === 'early_death') {
     title = 'Pergi Terlalu Awal';
     subtitle = 'Gaya hidup berisiko dari usia 46+ meragut sisa waktu anda.';
@@ -2338,20 +2353,14 @@ export function advanceOneYear(state: LifeState, rng: Rng = Math.random): void {
   state.yearProgress = 0;
   state.studyCountThisYear = 0;
 
-  for (const m of state.family) {
-    if (!m.alive) continue;
-    m.age += 1;
-    if (m.age >= 84 && rng() < 0.22) {
-      m.alive = false;
-      addLog(state, `${RELATION_LABEL_BM[m.relation]} ${m.name} telah pulang dengan tenang.`, 'warn');
-    }
-  }
-  for (const c of state.children) c.age += 1;
+  for (const m of state.family) if(m.alive){m.age+=1;if(m.age>=65)m.jobLabel='Pesara';}
+  for (const c of state.children) if(c.alive!==false)c.age+=1;
   for (const spouse of state.spouses) spouse.age += 1;
   if (state.age === 1) addLog(state, 'Mula naik stroller bersama keluarga!', 'milestone');
   if (state.age === 4) addLog(state, 'Sudah pandai berjalan sendiri dan bermain!', 'milestone');
   if (state.age === 7) addLog(state, `Mula bersekolah di ${state.schoolLabel}.`, 'milestone');
   for (const n of state.neighbours) {
+    if(n.alive===false)continue;
     n.age += 1;
     n.isKid = n.age < 13;
     n.isTeen = n.age >= 13 && n.age < 18;
@@ -2360,6 +2369,9 @@ export function advanceOneYear(state: LifeState, rng: Rng = Math.random): void {
     n.talksThisYear = 0;
     updateResidentStage(n);
   }
+  const birth=resolvePregnancy(state,rng);
+  if(birth.playerDied){triggerDeath(state,'childbirth');return;}
+  familyMortality(state,rng);
   refreshCommunity(state,rng);
 
   for (const plot of state.garden) {
@@ -2368,7 +2380,7 @@ export function advanceOneYear(state: LifeState, rng: Rng = Math.random): void {
 
   // All amounts are fictional simulation values, not real wages or financial advice.
   const bracket=BRACKET_INFO[state.bracket];
-  if(state.age===18){
+  if(state.age===18&&state.family.some(f=>f.alive&&(f.relation==='father'||f.relation==='mother'))){
     if(bracket.adulthoodGift>0){state.stats.money+=bracket.adulthoodGift;addLog(state,`Hadiah umur 18 daripada Ibu Ayah: RM ${bracket.adulthoodGift.toLocaleString()}.`,'good');}
     if(bracket.motorGift&&!state.ownsMotor){state.ownsMotor=true;addLog(state,'Ibu Ayah menghadiahkan motosikal kapcai!','milestone');}
   }
@@ -2384,7 +2396,7 @@ export function advanceOneYear(state: LifeState, rng: Rng = Math.random): void {
   }
   // Economy & education
   if(state.age<=17){
-    if(state.age>=4)state.stats.money+=bracket.allowance;
+    if(state.age>=4&&state.family.some(f=>f.alive&&(f.relation==='father'||f.relation==='mother')))state.stats.money+=bracket.allowance;
   }else if(state.uniYearsLeft>0){
     const course=UNI_COURSES.find(c=>c.id===state.uniCourseId);
     if(course){
@@ -2424,7 +2436,7 @@ export function advanceOneYear(state: LifeState, rng: Rng = Math.random): void {
       if (job.id === 'lawyer') ensurePrisonerCase(state, rng);
     }
   } else if (state.age >= 18) {
-    if(state.age<=25)state.stats.money += Math.round(bracket.allowance * 0.4);
+    if(state.age<=25&&state.family.some(f=>f.alive&&(f.relation==='father'||f.relation==='mother')))state.stats.money += Math.round(bracket.allowance * 0.4);
   }
 
   state.stage = getStageForAge(state.age, state.uniYearsLeft);

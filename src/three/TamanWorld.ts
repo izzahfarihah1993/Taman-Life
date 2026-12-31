@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { sound } from '../game/audio';
 import {createAirplane,positionFlyover} from './airplane';
+import {createCemetery,syncCemetery} from './cemetery';
 import {childCaregiver,childMobility,homePoint,neighbourHome,playerHome,spouseHome} from '../game/household';
 import {route,nearestOpen,type Point,type Rect} from './navigation';
 import { RIDES } from '../game/content';
@@ -118,36 +119,26 @@ const PLAYER_HOUSE_POS = new THREE.Vector3(0, 0, -2.5);
 const HOUSE_DOOR_POS = new THREE.Vector3(...WORLD_LANDMARKS.house.doorPos.slice(0, 1), 0, WORLD_LANDMARKS.house.doorPos[1]);
 const DRIVEWAY_CAR_POS = new THREE.Vector3(...WORLD_LANDMARKS.car.pos.slice(0, 1), 0, WORLD_LANDMARKS.car.pos[1]);
 
-const HOUSE_COLLIDERS: Array<{ minX: number; maxX: number; minZ: number; maxZ: number }> = [
-  { minX: -5.0, maxX: 5.0, minZ: -6.2, maxZ: 1.4 },
-  { minX: -23.5, maxX: -14.5, minZ: -10.5, maxZ: -1.5 },
-  { minX: -23.5, maxX: -14.5, minZ: 4.0, maxZ: 12.5 },
-  { minX: 14.0, maxX: 22.0, minZ: -13.0, maxZ: -5.0 },
-  { minX: 14.0, maxX: 22.0, minZ: 0.5, maxZ: 8.5 },
-  { minX: -3.4, maxX: 5.4, minZ: -16.8, maxZ: -11.2 }, // hospital
-  { minX: -7.5, maxX: 3.5, minZ: -27.2, maxZ: -20.8 }, // school
-  { minX: 12.0, maxX: 21.0, minZ: -24.2, maxZ: -18.0 }, // library
-  { minX: -30.0, maxX: -17.0, minZ: -21.5, maxZ: -15.5 }, // shoplot
-  { minX: 19.6, maxX: 28.4, minZ: 16.5, maxZ: 24.5 }, // masjid
-  { minX: 21.6, maxX: 29.4, minZ: -7.5, maxZ: -1.5 }, // police
-  { minX: 22.5, maxX: 30.5, minZ: 4.5, maxZ: 10.5 }, // court
+const HOUSE_COLLIDERS: Array<{minX:number;maxX:number;minZ:number;maxZ:number}>=[
+ {minX:-5,maxX:5,minZ:-6.2,maxZ:1.4},
+ ...NEIGHBOUR_HOUSES.map(lot=>({minX:lot.pos[0]-4.0,maxX:lot.pos[0]+4.0,minZ:lot.pos[1]-4.0,maxZ:lot.pos[1]+4.0})),
+ ...(['hospital','school','library','shoplot','masjid','police','court'] as const).map(id=>{
+  const [x,z]=WORLD_LANDMARKS[id].pos;
+  const half={hospital:[4.4,2.8],school:[5.5,3.2],library:[4.5,3.2],shoplot:[6.5,3],masjid:[3.1,2.8],police:[3.9,3],court:[4,3]}[id];
+  return {minX:x-half[0],maxX:x+half[0],minZ:z-half[1],maxZ:z+half[1]};
+ }),
+ // Cemetery boundaries are low walls with a real entrance at the north/front edge.
+ {minX:28.8,maxX:29.25,minZ:19,maxZ:31},
+ {minX:42.75,maxX:43.2,minZ:19,maxZ:31},
+ {minX:29,maxX:43,minZ:30.8,maxZ:31.2},
+ {minX:29,maxX:34.7,minZ:18.8,maxZ:19.2},
+ {minX:37.3,maxX:43,minZ:18.8,maxZ:19.2},
 ];
 
-function routineWaypoint(routine: string): THREE.Vector2 {
-  switch (routine) {
-    case 'school': return new THREE.Vector2(-2.0, -18.2);
-    case 'library': return new THREE.Vector2(16.5, -16.5);
-    case 'gerai': return new THREE.Vector2(-16.8, 17.5);
-    case 'bus': return new THREE.Vector2(7.8, 14.2);
-    case 'stall': return new THREE.Vector2(-8.6, 14.2);
-    case 'shop': return new THREE.Vector2(-21.5, -14.2);
-    case 'masjid': return new THREE.Vector2(20.5, 17.6);
-    case 'police': return new THREE.Vector2(21.2, -4.5);
-    case 'court': return new THREE.Vector2(22.2, 7.5);
-    case 'park': return new THREE.Vector2(0, 20.5);
-    case 'driver': return new THREE.Vector2(14.0, 4.5);
-    default: return new THREE.Vector2(0, 7.5);
-  }
+function routineWaypoint(routine:string):THREE.Vector2{
+ const map:Record<string,LandmarkId>={school:'school',library:'library',gerai:'gerai',bus:'bus_stand',stall:'nasi_lemak',shop:'shoplot',masjid:'masjid',police:'police',court:'court',park:'park'};
+ const id=map[routine];
+ return id?new THREE.Vector2(...WORLD_LANDMARKS[id].doorPos):new THREE.Vector2(0,7.5);
 }
 
 export class TamanWorld {
@@ -180,6 +171,8 @@ export class TamanWorld {
   private currentRide: RideType = 'none';
   private currentPlayerKey = '';
   private householdKey = '';
+  private graves:THREE.Group|null=null;
+  private memorialKey='';
   private childActors: NpcActor[] = [];
   private dependents: Array<{root:THREE.Group; caregiver:string; age:number; index:number}> = [];
   private doors = new Map<string,THREE.Group>();
@@ -362,7 +355,7 @@ export class TamanWorld {
     const hillMat = new THREE.MeshStandardMaterial({ color: '#6ba059', roughness: 0.95 });
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2;
-      const dist = 62 + (i % 3) * 8;
+      const dist = 94 + (i % 3) * 6;
       const hill = new THREE.Mesh(new THREE.SphereGeometry(15 + (i % 4) * 3, 14, 10), hillMat);
       hill.position.set(Math.cos(a) * dist, -4.5, Math.sin(a) * dist);
       hill.scale.set(1.6, 0.55, 1.2);
@@ -394,18 +387,22 @@ export class TamanWorld {
     this.worldGroup.add(swNorth, swSouth);
 
     for (const rx of [-11.5, 11.5]) {
-      const sideRoad = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 54), roadMat);
+      const sideRoad = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 68), roadMat);
       sideRoad.rotation.x = -Math.PI / 2;
-      sideRoad.position.set(rx, 0.025, -5);
+      sideRoad.position.set(rx, 0.025, -13);
       this.worldGroup.add(sideRoad);
     }
 
+    const districtRoad=new THREE.Mesh(new THREE.PlaneGeometry(86,4.8),roadMat);districtRoad.rotation.x=-Math.PI/2;districtRoad.position.set(0,.03,-31);this.worldGroup.add(districtRoad);
+    for(const x of [-30,30]){const serviceRoad=new THREE.Mesh(new THREE.PlaneGeometry(3.6,20),roadMat);serviceRoad.rotation.x=-Math.PI/2;serviceRoad.position.set(x,.03,-22);this.worldGroup.add(serviceRoad);}
     for (let x = -38; x <= 38; x += 3.8) {
       const dash = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.22), stripeMat);
       dash.rotation.x = -Math.PI / 2;
       dash.position.set(x, 0.055, 11.5);
       this.worldGroup.add(dash);
     }
+
+    const cemeteryWalk=new THREE.Mesh(new THREE.PlaneGeometry(1.4,4.4),sidewalkMat);cemeteryWalk.rotation.x=-Math.PI/2;cemeteryWalk.position.set(36,.042,16.9);this.worldGroup.add(cemeteryWalk);
 
     // Driveway pad
     const driveway = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 7.6), sidewalkMat);
@@ -452,7 +449,8 @@ export class TamanWorld {
 
     const masjid = createMasjidBuilding();
     masjid.position.set(WORLD_LANDMARKS.masjid.pos[0], 0, WORLD_LANDMARKS.masjid.pos[1]);
-    this.worldGroup.add(masjid);
+    masjid.scale.setScalar(.68);this.worldGroup.add(masjid);
+    const cemetery=createCemetery();cemetery.root.position.set(...[WORLD_LANDMARKS.cemetery.pos[0],0,WORLD_LANDMARKS.cemetery.pos[1]] as [number,number,number]);this.worldGroup.add(cemetery.root);this.graves=cemetery.graves;
 
     const gerai = createGeraiMakan();
     gerai.position.set(WORLD_LANDMARKS.gerai.pos[0], 0, WORLD_LANDMARKS.gerai.pos[1]);
@@ -538,10 +536,10 @@ export class TamanWorld {
 
     const trees: Array<[number, number, 'rain' | 'palm' | 'frangipani', number]> = [
       [-8.2, -4.5, 'frangipani', 1.0], [8.2, -5.2, 'palm', 1.05],
-      [-14, -18, 'rain', 1.15], [14, -14, 'palm', 1.0],
+      [-14, -18, 'rain', 1.15], [8, -18, 'palm', 1.0],
       [-28, 2, 'rain', 1.2], [30, 1, 'rain', 1.18],
       [-10, 24, 'frangipani', 1.05], [10, 24, 'palm', 1.1],
-      [-7, -14, 'palm', 0.92], [-30, -14, 'palm', 1.2], [30, -16, 'rain', 1.22],
+      [-7, -24, 'palm', 0.92], [-30, -14, 'palm', 1.2], [30, -16, 'rain', 1.22],
     ];
     for (const [tx, tz, kind, sc] of trees) {
       const tree = createTreeModel(kind, sc);
@@ -630,6 +628,7 @@ export class TamanWorld {
   }
 
   public syncState(state: LifeState): void {
+    const mk=state.memorials.map(m=>m.id).join('|');if(mk!==this.memorialKey&&this.graves){this.memorialKey=mk;syncCemetery(this.graves,state.memorials);}
     this.playerAge=state.age;this.activeHome=playerHome(state);this.insideKind=state.insideInterior?.kind??null;
     // Interior toggle!
     const interiorKey = state.insideInterior
@@ -709,10 +708,11 @@ export class TamanWorld {
 
     // Player avatar + coconut marker
     const ageBucket = state.age < 1 ? 'b' : state.age < 4 ? 'st' : state.age <= 5 ? 't' : state.age <= 12 ? 'c' : state.age <= 17 ? 'tn' : state.age >= 65 ? 's' : 'a';
-    const playerKey = `${state.playerName}-${state.gender}-${state.skinTone}-${state.outfitColor}-${ageBucket}`;
+    const infantGuardian=state.age<4?(state.family.find(f=>f.relation==='mother'&&f.alive)??state.family.find(f=>f.relation==='father'&&f.alive)??state.family.find(f=>f.alive&&f.age>=18)):undefined;
+    const playerKey = `${state.playerName}-${state.gender}-${state.skinTone}-${state.outfitColor}-${ageBucket}-${infantGuardian?.id??''}`;
     if (playerKey !== this.currentPlayerKey) {
       this.currentPlayerKey = playerKey;
-      if (this.playerRig) this.scene.remove(this.playerRig.root);
+      if (this.playerRig) {this.scene.remove(this.playerRig.root);this.disposeActor(this.playerRig.root);}
       const rig = createCutePerson({
         gender: state.gender,
         skinTone: state.skinTone,
@@ -744,8 +744,8 @@ export class TamanWorld {
       this.scene.add(rig.root);
       this.playerRig = rig;
       if(state.age<4) {
-        const mom=state.family.find(f=>f.relation==='mother');
-        const carrier=createCutePerson({gender:'girl',age:mom?.age??30,skinTone:mom?.skinTone??state.skinTone,outfitColor:mom?.outfitColor??'#c97e89',hairColor:mom?.hairColor??state.hairColor,shadowTex:this.textures.contactShadow});
+        const mom=infantGuardian;
+        const carrier=createCutePerson({gender:mom?.gender??'girl',age:mom?.age??30,skinTone:mom?.skinTone??state.skinTone,outfitColor:mom?.outfitColor??'#c97e89',hairColor:mom?.hairColor??state.hairColor,shadowTex:this.textures.contactShadow});
         rig.root.add(carrier.body);rig.body.visible=false;
         const infant=state.age===0?this.makeBaby(state.outfitColor,state.skinTone):this.makeStroller(state.outfitColor,state.skinTone);
         infant.position.set(0,state.age===0?.88:0,.55);rig.root.add(infant);
@@ -758,12 +758,12 @@ export class TamanWorld {
     }
 
     const ageKey=(age:number)=>age<1?'baby':age<4?'stroller':age<7?'small':age<13?'child':age<18?'teen':age>=65?'senior':'adult';
-    const key=[state.playerName,state.gender,ageKey(state.age),this.activeHome,state.family.map(f=>f.id+':'+f.alive+':'+ageKey(f.age)).join(','),state.neighbours.filter(n=>!n.onlineOnly).map(n=>n.id+':'+ageKey(n.age)+':'+n.name+':'+Boolean(n.onlineOnly)).join(','),state.spouses.map(sp=>sp.id+':'+sp.neighbourId).join(','),state.children.map(c=>c.id+':'+ageKey(c.age)).join(',')].join('|');
+    const key=[state.playerName,state.gender,ageKey(state.age),this.activeHome,state.family.map(f=>f.id+':'+f.alive+':'+ageKey(f.age)).join(','),state.neighbours.filter(n=>!n.onlineOnly&&n.alive!==false).map(n=>n.id+':'+ageKey(n.age)+':'+n.name+':'+Boolean(n.onlineOnly)).join(','),state.spouses.map(sp=>sp.id+':'+sp.neighbourId).join(','),state.children.filter(c=>c.alive!==false&&!c.movedOut&&!c.adoptedOut).map(c=>c.id+':'+ageKey(c.age)).join(',')].join('|');
     if(key!==this.householdKey){
       this.householdKey=key;
       const old=new Map([...this.familyActors,...this.npcs,...this.childActors].map(a=>[a.id,{pos:a.rig.root.position.clone(),home:a.homeId}]));
-      for(const a of [...this.familyActors,...this.npcs,...this.childActors])this.worldGroup.remove(a.rig.root);
-      for(const d of this.dependents)this.worldGroup.remove(d.root);
+      for(const a of [...this.familyActors,...this.npcs,...this.childActors]){this.worldGroup.remove(a.rig.root);this.disposeActor(a.rig.root);}
+      for(const d of this.dependents){this.worldGroup.remove(d.root);this.disposeActor(d.root);}
       this.dependents=[];
       const make=(data:{id:string;name:string;gender:'guy'|'girl';skinTone:string;hairColor:string;outfitColor:string;age:number},homeId:string,routine:string,isFamily=false):NpcActor=>{
         const safe=nearestOpen(homePoint(homeId),HOUSE_COLLIDERS),prev=old.get(data.id);
@@ -773,13 +773,13 @@ export class TamanWorld {
         const moved=!!prev&&prev.home!==homeId;const entrance=this.approach(homeId);
         return {id:data.id,name:data.name,rig,home:new THREE.Vector2(...safe),altSpot:routine==='home'?new THREE.Vector2(safe[0],safe[1]+1.5):routineWaypoint(routine),target:new THREE.Vector2(...safe),waitTimer:2+Math.random()*3,walkPhase:0,homeId,route:moved&&entrance?route(start,[entrance.x,entrance.z],HOUSE_COLLIDERS):[],isFamily,destination:moved?'home':'routine'};
       };
-      this.familyActors=state.family.filter(f=>f.alive && !(state.age<4&&f.relation==='mother')).map(f=>make(f,'house',f.routine,true));
-      this.npcs=state.neighbours.filter(n=>!n.onlineOnly).map(n=>{
+      this.familyActors=state.family.filter(f=>f.alive && f.id!==infantGuardian?.id).map(f=>make(f,'house',f.routine,true));
+      this.npcs=state.neighbours.filter(n=>!n.onlineOnly&&n.alive!==false).map(n=>{
         const sp=state.spouses.find(a=>a.neighbourId===n.id||a.name===n.name);
         return make(n,sp?spouseHome(state,sp):neighbourHome(n),sp?'home':n.routine);
       });
       this.childActors=[];
-      state.children.forEach((c,i)=>{
+      state.children.filter(c=>c.alive!==false&&!c.movedOut&&!c.adoptedOut).forEach((c,i)=>{
         const {home,actor}=childCaregiver(state,c);
         if(childMobility(c.age)==='walking') this.childActors.push(make(c,home,c.age>=7&&c.age<=17?'school':'park',true));
         else {const root=childMobility(c.age)==='carried'?this.makeBaby(c.outfitColor,c.skinTone):this.makeStroller(c.outfitColor,c.skinTone);
@@ -847,6 +847,7 @@ export class TamanWorld {
     this.lastNearbyKey = '';
   }
 
+  private disposeActor(root:THREE.Object3D){const geometries=new Set<THREE.BufferGeometry>(),materials=new Set<THREE.Material>();root.traverse(o=>{if(o instanceof THREE.Mesh){geometries.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])materials.add(m);}});for(const g of geometries)g.dispose();for(const m of materials)m.dispose();}
   private makeBaby(color:string,skin:string): THREE.Group {
     const g=new THREE.Group();const wrap=new THREE.Mesh(new THREE.CapsuleGeometry(.15,.28,5,10),new THREE.MeshStandardMaterial({color}));
     wrap.rotation.z=Math.PI/2;g.add(wrap);
@@ -924,9 +925,9 @@ export class TamanWorld {
     if (!pos) return;
     this.pendingAutoOpen = { kind, id };
     this.walkTarget = new THREE.Vector3(
-      THREE.MathUtils.clamp(pos.x, -30, 30),
+      THREE.MathUtils.clamp(pos.x, -44, 44),
       0,
-      THREE.MathUtils.clamp(pos.z, -24, 30),
+      THREE.MathUtils.clamp(pos.z, -44, 33),
     );
     const dist = Math.hypot(this.playerPos.x - pos.x, this.playerPos.z - pos.z);
     if (dist < 2.9) {
@@ -997,7 +998,7 @@ export class TamanWorld {
       if (hits.length > 0) {
         const pt = hits[0].point;
         this.pendingAutoOpen = null;
-        const safe=nearestOpen([THREE.MathUtils.clamp(pt.x,-30,30),THREE.MathUtils.clamp(pt.z,-24,30)],HOUSE_COLLIDERS);
+        const safe=nearestOpen([THREE.MathUtils.clamp(pt.x,-44,44),THREE.MathUtils.clamp(pt.z,-44,33)],HOUSE_COLLIDERS);
         this.walkTarget=new THREE.Vector3(safe[0],0,safe[1]);this.routeGoal=null;
       }
     }
@@ -1022,8 +1023,8 @@ export class TamanWorld {
       const safe=nearestOpen([pos.x,pos.z],this.interiorRects());pos.x=THREE.MathUtils.clamp(safe[0],-4.8,4.8);pos.z=THREE.MathUtils.clamp(safe[1],-4.3,4.3);
       return;
     }
-    pos.x = THREE.MathUtils.clamp(pos.x, -31, 31);
-    pos.z = THREE.MathUtils.clamp(pos.z, -24, 31);
+    pos.x = THREE.MathUtils.clamp(pos.x, -45, 45);
+    pos.z = THREE.MathUtils.clamp(pos.z, -45, 34);
     const pad = 0.6;
     for (const c of HOUSE_COLLIDERS) {
       if (pos.x > c.minX - pad && pos.x < c.maxX + pad && pos.z > c.minZ - pad && pos.z < c.maxZ + pad) {

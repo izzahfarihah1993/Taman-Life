@@ -4,6 +4,8 @@ import { EventModal } from './components/EventModal';
 import { HudOverlay, type DockTab } from './components/HudOverlay';
 import { TitleScreen } from './components/TitleScreen';
 import { sound } from './game/audio';
+import {tryForBaby,adoptOutChild,marryAdultChild} from './game/lifeCycle';
+import {openTamanMoment} from './game/tamanMoments';
 import { connectCatalogue } from './game/matchCatalogue';
 import {
   adoptPet,
@@ -21,7 +23,6 @@ import {
   feedAnimal,
   getBusFare,
   harvestPlot,
-  haveChild,
   interactFamilyMember,
   interactFarmAnimal,
   interactNeighbour,
@@ -68,6 +69,7 @@ function cloneState(s: LifeState): LifeState {
     spouses: s.spouses.map((sp) => ({ ...sp })),
     exes: s.exes.map((ex) => ({ ...ex })),
     children: s.children.map((c) => ({ ...c })),
+    memorials:s.memorials.map(m=>({...m})),widowed:s.widowed.map(sp=>({...sp})),pregnancy:s.pregnancy?{...s.pregnancy,spouse:{...s.pregnancy.spouse}}:null,
     neighbours: s.neighbours.map((n) => ({ ...n })),
     pets: s.pets.map((p) => ({ ...p })),
     farmAnimals: s.farmAnimals.map((a) => ({ ...a })),
@@ -93,6 +95,7 @@ export default function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<DockTab>('life');
   const [jodohRequest,setJodohRequest]=useState(0);
+  const [memorialRequest,setMemorialRequest]=useState(0);
   const [dockOpen, setDockOpen] = useState(true);
 
   const lifeRef = useRef<LifeState>(life);
@@ -195,7 +198,7 @@ export default function App() {
       setLife(fresh);
       setTimeSpeed(0);
       setActiveTab('life');
-      setJodohRequest(0);
+      setJodohRequest(0);setMemorialRequest(0);
       setDockOpen(true);
       setMenuOpen(false);
       setNearby(null);
@@ -344,7 +347,10 @@ export default function App() {
           }}
           onEndDating={id=>commitLife(d=>{const res=endDating(d,id);d.lastToast=res.message;})}
           onQualityTime={id=>commitLife(d=>{const res=spendQualityTime(d,id);d.lastToast=res.message;if(res.ok)sound.playLove();})}
-          jodohRequest={jodohRequest}
+          jodohRequest={jodohRequest} memorialRequest={memorialRequest}
+          onTamanMoment={()=>commitLife(d=>{if(openTamanMoment(d))sound.playTalk();})}
+          onAdoptOut={id=>commitLife(d=>{const res=adoptOutChild(d,id);d.lastToast=res.message;})}
+          onMarryChild={(id,partnerId)=>commitLife(d=>{const res=marryAdultChild(d,id,partnerId);d.lastToast=res.message;if(res.ok)sound.playLove();})}
           onConnectCatalogue={id=>commitLife(d=>{const res=connectCatalogue(d,id);d.lastToast=res.message;if(res.ok)sound.playTalk();})}
           onMeetOnline={()=>commitLife(d=>{const res=meetOnline(d);d.lastToast=res.message;if(res.ok)sound.playTalk();else sound.playBad();})}
           onFocusNeighbour={(id) => {
@@ -569,7 +575,7 @@ export default function App() {
           }}
           onHaveChild={(spouseId) => {
             commitLife((d) => {
-              const res = haveChild(d, spouseId);
+              const res = tryForBaby(d,spouseId??d.spouses[0]?.id??'');
               if (res.ok) {
                 sound.playLove();
                 worldRef.current?.spawnBurstAtPlayer('#f2b849');
@@ -594,6 +600,7 @@ export default function App() {
             if(worldRef.current)worldRef.current.requestExit(leave);else leave();
           }}
           onLandmarkAction={(landmark, action) => {
+            if(action==='memorial'){setActiveTab('romance');setDockOpen(true);setMenuOpen(false);setMemorialRequest(v=>v+1);}
             commitLife((d) => {
               const res = visitLandmarkAction(d, landmark, action);
               if (res.ok) {

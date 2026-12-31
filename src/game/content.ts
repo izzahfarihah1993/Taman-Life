@@ -373,7 +373,7 @@ export const JOBS: JobDef[] = [
     minEducation: 'none',
     stress: 16,
     reputationGain: 2,
-    description: 'Membawa murid, warga emas dan jiran ke sekolah, kedai dan masjid.',
+    description: 'Membawa murid, warga emas dan jiran ke sekolah, kedai dan surau.',
   },
   {
     id: 'admin',
@@ -495,7 +495,7 @@ export const NEIGHBOUR_PRESETS = [
   { name: 'Adik Amir', gender: 'guy' as const, age: 8, role: 'Budak Taman', bracket: 'B40' as TaxBracket, isSingle: false, isKid: true, personality: 'playful' as const, homePos: [-2.5, 20.5] as [number, number], routine: 'park' as const },
   { name: 'Adik Hana', gender: 'girl' as const, age: 9, role: 'Budak Taman', bracket: 'M40' as TaxBracket, isSingle: false, isKid: true, personality: 'loyal' as const, homePos: [3.0, 20.8] as [number, number], routine: 'park' as const },
   { name: 'Sarjan Kamal', gender: 'guy' as const, age: 41, role: 'Pengawal & Polis', bracket: 'M40' as TaxBracket, isSingle: false, personality: 'loyal' as const, homePos: [20.5, -3.5] as [number, number], routine: 'police' as const },
-  { name: 'Tok Imam Rahim', gender: 'guy' as const, age: 58, role: 'Imam Masjid', bracket: 'M40' as TaxBracket, isSingle: false, personality: 'chill' as const, homePos: [19.5, 16.5] as [number, number], routine: 'masjid' as const },
+  { name: 'Tok Imam Rahim', gender: 'guy' as const, age: 58, role: 'Imam Surau', bracket: 'M40' as TaxBracket, isSingle: false, personality: 'chill' as const, homePos: [19.5, 16.5] as [number, number], routine: 'masjid' as const },
   { name: 'Abang Zain', gender: 'guy' as const, age: 38, role: 'Pemandu Bas Taman', bracket: 'B40' as TaxBracket, isSingle: false, personality: 'chill' as const, homePos: [7.8, 13.8] as [number, number], routine: 'bus' as const },
   { name: 'Hakim Sofia', gender: 'girl' as const, age: 46, role: 'Hakim Mahkamah', bracket: 'T20' as TaxBracket, isSingle: false, personality: 'ambitious' as const, homePos: [21.5, 8.2] as [number, number], routine: 'court' as const },
 ];
@@ -617,9 +617,10 @@ export const LANDMARK_ICONS_BM = {
   bus_stand: 'Bus Stand',
   school: 'Sekolah',
   library: 'Library',
-  masjid: 'Masjid',
+  masjid: 'Surau',
   police: 'Balai Polis',
   court: 'Mahkamah',
   park: 'Taman',
   farm: 'Ternakan',
+  cemetery: 'Taman Kenangan',
 } as const;
