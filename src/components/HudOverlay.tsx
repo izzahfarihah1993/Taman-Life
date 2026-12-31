@@ -1,0 +1,659 @@
+import {
+  Briefcase,
+  Bus,
+  ChevronDown,
+  ChevronUp,
+  DoorOpen,
+  FastForward,
+  Footprints,
+  Gavel,
+  Heart,
+  Home,
+  MapPin,
+  Pause,
+  Play,
+  RotateCcw,
+  ShieldAlert,
+  Sparkles,
+  Sprout,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
+import { useState } from 'react';
+import {
+  CARS,
+  CROPS,
+  EDUCATION_LABEL_BM,
+  EDUCATION_RANK,
+  HOUSES,
+  JOBS,
+  PART_TIME_JOBS,
+  RELATION_LABEL_BM,
+  RIDES,
+  STAGE_LABEL_BM,
+  UNI_COURSES,
+} from '../game/content';
+import { getChapterForAge, getMaxSpouses } from '../game/lifeSim';
+import { BUS_DESTINATIONS, LANDMARK_LIST, type LandmarkId } from '../game/worldData';
+import type {
+  CarTier,
+  CropId,
+  HouseTier,
+  InteriorKind,
+  LifeState,
+  RideType,
+} from '../game/types';
+import type { NearbyInteractable } from '../three/TamanWorld';
+import { ProximityCardMenu } from './ProximityCardMenu';
+
+export type DockTab = 'life' | 'garden' | 'pets' | 'shop' | 'career' | 'romance' | 'places' | 'log';
+
+interface HudOverlayProps {
+  life: LifeState;
+  timeSpeed: 0 | 1 | 2;
+  muted: boolean;
+  nearby: NearbyInteractable | null;
+  menuOpen: boolean;
+  activeTab: DockTab;
+  dockOpen: boolean;
+  onSetTab: (t: DockTab) => void;
+  onToggleDock: () => void;
+  onSetTimeSpeed: (s: 0 | 1 | 2) => void;
+  onAdvanceYear: () => void;
+  onToggleMute: () => void;
+  onPause: () => void;
+  onRestart: () => void;
+  onOpenNearbyMenu: () => void;
+  onCloseNearbyMenu: () => void;
+  onWalkTo: (kind: NearbyInteractable['kind'], id: string) => void;
+  onDoActivity: (a: 'walk' | 'clinic' | 'vacation' | 'study') => void;
+  onPlant: (plotId: number, cropId: CropId) => void;
+  onWater: (plotId: number) => void;
+  onHarvest: (plotId: number) => void;
+  onPet: (petId: string) => void;
+  onFeedPet: (petId: string) => void;
+  onPlayPet: (petId: string) => void;
+  onAdoptPet: (petId: string) => void;
+  onFarmAction: (animalId: string, action: 'feed' | 'milk' | 'pet') => void;
+  onUpgradeHouse: (tier: HouseTier) => void;
+  onUpgradeCar: (tier: CarTier) => void;
+  onBuyRide: (ride: RideType) => void;
+  onSelectJob: (jobId: string) => void;
+  onSelectPartTime: (ptId: string | null) => void;
+  onNeighbourAction: (id: string, action: 'talk' | 'gift' | 'flirt' | 'help') => void;
+  onFamilyAction: (id: string, action: 'talk' | 'help') => void;
+  onStartDating: (id: string) => void;
+  onPropose: (id: string) => void;
+  onDivorce: (spouseId: string) => void;
+  onHaveChild: (spouseId?: string) => void;
+  onRestHome: () => void;
+  onDriveOut: () => void;
+  onEnterInterior: (kind: InteriorKind, label: string, neighbourId?: string) => void;
+  onExitInterior: () => void;
+  onLandmarkAction: (
+    landmark: string,
+    action: 'eat' | 'pray' | 'sedekah' | 'study_school' | 'study_library' | 'buy_gift' | 'help_ibu',
+  ) => void;
+  onBoardBus: (dest: LandmarkId) => void;
+  onSteal: (sourceLabel: string) => void;
+  onAdvanceJailDay: () => void;
+  onOpenLawyerCase: () => void;
+  onFocusNeighbour: (id: string) => void;
+}
+
+export function HudOverlay(props: HudOverlayProps) {
+  const { life, timeSpeed, muted, nearby, menuOpen, activeTab, dockOpen } = props;
+  const [selectedCrop, setSelectedCrop] = useState<CropId>('kangkung');
+  const [peopleSub, setPeopleSub] = useState<'active' | 'family' | 'log'>('active');
+
+  const normalizedTab: 'today' | 'people' | 'places' | 'yard' | 'home' | 'work' =
+    activeTab === 'garden' || activeTab === 'pets'
+      ? 'yard'
+      : activeTab === 'shop'
+        ? 'home'
+        : activeTab === 'career'
+          ? 'work'
+          : activeTab === 'places'
+            ? 'places'
+            : activeTab === 'romance' || activeTab === 'log'
+              ? 'people'
+              : 'today';
+
+  const maxSpouses = getMaxSpouses(life.gender);
+  const currentJob = JOBS.find((j) => j.id === life.currentJobId);
+  const currentCourse = UNI_COURSES.find((c) => c.id === life.uniCourseId);
+  const adoptedPetsCount = life.pets.filter((p) => p.adopted).length;
+  const readyCropsCount = life.garden.filter((p) => p.cropId && p.progress >= 100).length;
+  const chapter = getChapterForAge(life.age, life.uniYearsLeft);
+
+  // ALWAYS prioritize whoever the player is currently talking to / near!
+  const focusNeighbour =
+    (nearby?.kind === 'neighbour'
+      ? life.neighbours.find((n) => n.id === nearby.id)
+      : undefined) ??
+    (life.activeFocusNeighbourId
+      ? life.neighbours.find((n) => n.id === life.activeFocusNeighbourId)
+      : undefined) ??
+    (life.activePartnerId
+      ? life.neighbours.find((n) => n.id === life.activePartnerId)
+      : undefined) ??
+    life.neighbours[0];
+
+  const isNear = (kind: NearbyInteractable['kind'], id: string) =>
+    nearby?.kind === kind && nearby?.id === id;
+
+  const shortPersonLabel = (name: string) => {
+    const parts = name.split(' ');
+    if (parts.length >= 3 && ['Pak', 'Mak', 'Tok'].includes(parts[0])) {
+      return `${parts[0]} ${parts[1]}`;
+    }
+    if (parts.length >= 2 && ['Adik', 'Abang', 'Sarjan', 'Hakim', 'Mei'].includes(parts[0])) {
+      return `${parts[0]} ${parts[1]}`;
+    }
+    return parts[0];
+  };
+
+  return (
+    <div className="pointer-events-none fixed inset-0 z-10 flex flex-col justify-between p-2.5 md:p-3.5">
+      {/* Baris Atas Ringkas */}
+      <div className="flex items-start justify-between gap-2">
+        <div className="pointer-events-auto flex flex-col gap-1 rounded-[20px] border-2 border-[#e4d3ba] bg-[#fffaf0]/95 px-3.5 py-2 shadow-[0_6px_18px_rgba(58,42,26,0.14)]">
+          <div className="flex items-baseline gap-2">
+            <span className="font-display text-xl leading-none font-extrabold text-[#33271c] tabular-nums">{life.age}</span>
+            <span className="text-[10px] font-bold tracking-wider text-[#78634e] uppercase">thn</span>
+            <span className="text-[#d2bfa5]" aria-hidden="true">·</span>
+            <span className="font-display text-base leading-none font-extrabold text-[#2f7a56] tabular-nums">
+              RM {Math.round(life.stats.money).toLocaleString()}
+            </span>
+            {life.isThief && (
+              <span className="rounded bg-[#b53b3b] px-1.5 py-0.5 text-[9px] font-extrabold text-white">PENCURI</span>
+            )}
+            {life.isSerialCheater && (
+              <span className="rounded bg-[#a83e6a] px-1.5 py-0.5 text-[9px] font-extrabold text-white">KAKI CURANG</span>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-x-1.5 text-[11px] font-semibold text-[#78634e]">
+            <span className="font-bold text-[#33271c]">{life.playerName}</span>
+            <span>·</span>
+            <span>{life.bracket}</span>
+            <span>·</span>
+            <span>{STAGE_LABEL_BM[life.stage]}</span>
+            <span>·</span>
+            <span>SPM {Math.round(life.spmPoints)}</span>
+          </div>
+          <div className="grid grid-cols-4 gap-2">
+            <StatBar label="Sihat" value={life.stats.health} color="#e36d62" />
+            <StatBar label="Ceria" value={life.stats.happiness} color="#edb447" />
+            <StatBar label="IQ" value={life.stats.smarts} color="#5390bd" />
+            <StatBar label="Rep" value={life.stats.reputation} color="#5ba676" />
+          </div>
+        </div>
+
+        {/* Bar Notifikasi / Status Dalam Bangunan */}
+        <div className="flex flex-col items-center gap-1.5">
+          {life.lastToast && (
+            <div className="animate-pop-in hidden rounded-2xl border-2 border-[#e4d3ba] bg-[#3d3126]/92 px-3.5 py-1 text-[11px] font-bold text-[#fffaf0] shadow-md sm:block">
+              {life.lastToast}
+            </div>
+          )}
+          {life.insideInterior && (
+            <div className="pointer-events-auto flex items-center gap-2 rounded-2xl border-2 border-[#3d3126] bg-[#fffaf0]/97 px-3 py-1.5 text-xs font-extrabold text-[#33271c] shadow-lg">
+              <span>Di dalam: {life.insideInterior.label}</span>
+              {life.jail.inJail ? (
+                <>
+                  <span className="rounded-lg bg-[#b53b3b] px-2 py-0.5 text-[10px] text-white">
+                    Lokap: {life.jail.daysLeft} hari lagi
+                  </span>
+                  <button
+                    type="button"
+                    onClick={props.onAdvanceJailDay}
+                    className="cursor-pointer rounded-lg bg-[#d66a45] px-2.5 py-1 text-[10px] font-extrabold text-white"
+                  >
+                    Lalui Hari →
+                  </button>
+                </>
+              ) : (
+                <>
+                  {life.insideInterior.kind === 'school' && (
+                    <MiniBtn label="Belajar (+6 SPM)" accent onClick={() => props.onLandmarkAction('Sekolah', 'study_school')} />
+                  )}
+                  {life.insideInterior.kind === 'library' && (
+                    <MiniBtn label="Baca Buku (+9 SPM)" accent onClick={() => props.onLandmarkAction('Library', 'study_library')} />
+                  )}
+                  {life.insideInterior.kind === 'home' && (
+                    <MiniBtn label="Rehat" onClick={props.onRestHome} />
+                  )}
+                  {(life.insideInterior.kind === 'jail' || life.insideInterior.kind === 'court') && life.currentJobId === 'lawyer' && (
+                    <MiniBtn label="Urus Kes Peguam" accent onClick={props.onOpenLawyerCase} />
+                  )}
+                  <button
+                    type="button"
+                    onClick={props.onExitInterior}
+                    className="flex cursor-pointer items-center gap-1 rounded-lg bg-[#3d3126] px-2.5 py-1 text-[10px] font-extrabold text-white"
+                  >
+                    <DoorOpen className="h-3 w-3" /> Keluar
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Butang Kanan Atas */}
+        <div className="pointer-events-auto flex items-center gap-1">
+          <button type="button" tabIndex={-1} aria-label={muted ? 'Buka bunyi' : 'Senyapkan bunyi'} onClick={(e) => { e.currentTarget.blur(); props.onToggleMute(); }} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border-2 border-[#e4d3ba] bg-[#fffaf0]/95 text-[#4a392a] shadow-sm hover:bg-[#f7eedc]">
+            {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+          </button>
+          <button type="button" tabIndex={-1} aria-label="Jeda permainan" onClick={(e) => { e.currentTarget.blur(); props.onPause(); }} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border-2 border-[#e4d3ba] bg-[#fffaf0]/95 text-[#4a392a] shadow-sm hover:bg-[#f7eedc]">
+            <Pause className="h-4 w-4" />
+          </button>
+          <button type="button" tabIndex={-1} aria-label="Mula hidup baharu" onClick={(e) => { e.currentTarget.blur(); props.onRestart(); }} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border-2 border-[#e4d3ba] bg-[#fffaf0]/95 text-[#4a392a] shadow-sm hover:bg-[#f7eedc]">
+            <RotateCcw className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* Bahagian Bawah: Kad Interaksi + Dock Kompak Tanpa Scroll */}
+      <div className="flex flex-col items-center gap-1.5">
+        {nearby && menuOpen && !life.activeEvent && !life.insideInterior && (
+          <ProximityCardMenu
+            target={nearby}
+            life={life}
+            selectedCrop={selectedCrop}
+            onClose={props.onCloseNearbyMenu}
+            onPet={props.onPet}
+            onFeedPet={props.onFeedPet}
+            onPlayPet={props.onPlayPet}
+            onAdoptPet={props.onAdoptPet}
+            onFarmAction={props.onFarmAction}
+            onNeighbourAction={props.onNeighbourAction}
+            onFamilyAction={props.onFamilyAction}
+            onStartDating={props.onStartDating}
+            onPropose={props.onPropose}
+            onPlant={props.onPlant}
+            onWater={props.onWater}
+            onHarvest={props.onHarvest}
+            onRestHome={props.onRestHome}
+            onStudy={() => props.onDoActivity('study')}
+            onClinic={() => props.onDoActivity('clinic')}
+            onUpgradeHouse={props.onUpgradeHouse}
+            onDriveOut={props.onDriveOut}
+            onUpgradeCar={props.onUpgradeCar}
+            onBuyRide={props.onBuyRide}
+            onEnterInterior={props.onEnterInterior}
+            onLandmarkAction={props.onLandmarkAction}
+            onBoardBus={props.onBoardBus}
+            onSteal={props.onSteal}
+            onOpenLawyerCase={props.onOpenLawyerCase}
+          />
+        )}
+
+        {nearby && !menuOpen && !life.activeEvent && !life.insideInterior && (
+          <button
+            type="button"
+            onClick={props.onOpenNearbyMenu}
+            className="pointer-events-auto min-h-[38px] cursor-pointer rounded-2xl border-2 border-[#b57c1d] bg-[#fad166] px-4 py-1 text-xs font-extrabold text-[#33271c] shadow-[0_3px_0_#b57c1d] hover:bg-[#fcdb81] active:translate-y-0.5"
+          >
+            [E] Buka Kad · {nearby.label}
+          </button>
+        )}
+
+        <div className="pointer-events-auto flex w-full max-w-[960px] flex-col items-center">
+          {/* Bar Kawalan Masa Kompak */}
+          <div className="flex w-full items-center justify-between gap-2 px-1">
+            <button
+              type="button"
+              onClick={props.onToggleDock}
+              aria-expanded={dockOpen}
+              className="flex h-7 cursor-pointer items-center gap-1 rounded-t-xl border-2 border-b-0 border-[#e4d3ba] bg-[#fffaf0]/96 px-3 text-[11px] font-bold text-[#524030]"
+            >
+              {dockOpen ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronUp className="h-3.5 w-3.5" />}
+              {dockOpen ? 'Tutup' : 'Buka'}
+            </button>
+
+            <div className="flex items-center gap-1 rounded-t-xl border-2 border-b-0 border-[#e4d3ba] bg-[#fffaf0]/96 px-2 py-0.5">
+              <button type="button" aria-label="Jeda masa" onClick={() => props.onSetTimeSpeed(0)} className={`flex h-5 w-6 cursor-pointer items-center justify-center rounded ${timeSpeed === 0 ? 'bg-[#3d3126] text-white' : 'text-[#5c4938]'}`}><Pause className="h-2.5 w-2.5" /></button>
+              <button type="button" aria-label="1x" onClick={() => props.onSetTimeSpeed(1)} className={`flex h-5 cursor-pointer items-center gap-0.5 rounded px-1.5 text-[10px] font-bold ${timeSpeed === 1 ? 'bg-[#3d3126] text-white' : 'text-[#5c4938]'}`}><Play className="h-2.5 w-2.5" />1×</button>
+              <button type="button" aria-label="2x" onClick={() => props.onSetTimeSpeed(2)} className={`flex h-5 cursor-pointer items-center gap-0.5 rounded px-1.5 text-[10px] font-bold ${timeSpeed === 2 ? 'bg-[#3d3126] text-white' : 'text-[#5c4938]'}`}><FastForward className="h-2.5 w-2.5" />2×</button>
+              <button type="button" onClick={props.onAdvanceYear} className="ml-1 h-5 cursor-pointer rounded bg-[#d66a45] px-2.5 text-[10px] font-extrabold text-white">+1 Thn</button>
+            </div>
+          </div>
+
+          {dockOpen && (
+            <div className="w-full overflow-hidden rounded-[20px] border-2 border-[#e4d3ba] bg-[#fffaf0]/97 shadow-[0_10px_28px_rgba(58,42,26,0.18)]">
+              {/* 6 Tab Kompak */}
+              <div className="grid grid-cols-6 gap-1 border-b border-[#e8dac4] bg-[#f7eedc] p-1">
+                {(
+                  [
+                    ['today', 'Hari Ini', Sparkles, 'life'],
+                    ['people', focusNeighbour ? `Komuniti · ${shortPersonLabel(focusNeighbour.name)}` : 'Komuniti', Heart, 'romance'],
+                    ['places', 'Lokasi & Bas', MapPin, 'places'],
+                    ['yard', readyCropsCount > 0 ? `Kebun (${readyCropsCount})` : 'Kebun & Haiwan', Sprout, 'garden'],
+                    ['home', 'Rumah', Home, 'shop'],
+                    ['work', life.currentJobId === 'lawyer' ? 'Peguam' : 'Kerja', Briefcase, 'career'],
+                  ] as const
+                ).map(([id, label, Icon, targetTab]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => props.onSetTab(targetTab)}
+                    className={`flex h-8 cursor-pointer items-center justify-center gap-1 rounded-xl px-1.5 text-[11px] font-bold whitespace-nowrap transition-all ${
+                      normalizedTab === id
+                        ? 'bg-[#3d3126] text-[#fffaf0] shadow-sm'
+                        : 'text-[#5c4938] hover:bg-[#efe3cd]'
+                    }`}
+                  >
+                    <Icon className="h-3 w-3 shrink-0" />
+                    <span className="truncate">{label}</span>
+                  </button>
+                ))}
+              </div>
+
+              {/* Kandungan Kompak — Tiada Scroll Paksa pada Desktop! */}
+              <div className="p-2.5 text-[11px]">
+                {normalizedTab === 'today' && (
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-[10px] font-extrabold tracking-wide text-[#c96240] uppercase">{chapter}</div>
+                      <div className="text-xs font-extrabold text-[#33271c]">
+                        {life.birthOrderLabel} · Ayah: {life.fatherJob} · Ibu: {life.motherJob}
+                      </div>
+                      <div className="text-[10.5px] font-medium text-[#6e5a46]">
+                        {life.schoolLabel}{life.spmGrade ? ` · SPM: ${life.spmGrade}` : ''}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <MiniTile label="Jalan" hint="+Sihat" onClick={() => props.onDoActivity('walk')} />
+                      <MiniTile label="Ulang Kaji" hint="+SPM" onClick={() => props.onDoActivity('study')} />
+                      <MiniTile label="Klinik" hint="RM450" onClick={() => props.onDoActivity('clinic')} />
+                      <MiniTile label="Cuti" hint="RM2.2k" onClick={() => props.onDoActivity('vacation')} />
+                    </div>
+                  </div>
+                )}
+
+                {normalizedTab === 'people' && (
+                  <div className="flex flex-col gap-2">
+                    {/* Sub-suis Komuniti */}
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1 rounded-lg bg-[#efe3cf] p-0.5">
+                        <button type="button" onClick={() => setPeopleSub('active')} className={`cursor-pointer rounded px-2 py-0.5 text-[10px] font-bold ${peopleSub === 'active' ? 'bg-[#fffaf0] text-[#33271c]' : 'text-[#6e5a46]'}`}>
+                          Aktif & Jiran
+                        </button>
+                        <button type="button" onClick={() => setPeopleSub('family')} className={`cursor-pointer rounded px-2 py-0.5 text-[10px] font-bold ${peopleSub === 'family' ? 'bg-[#fffaf0] text-[#33271c]' : 'text-[#6e5a46]'}`}>
+                          Keluarga ({life.family.length})
+                        </button>
+                        <button type="button" onClick={() => setPeopleSub('log')} className={`cursor-pointer rounded px-2 py-0.5 text-[10px] font-bold ${peopleSub === 'log' ? 'bg-[#fffaf0] text-[#33271c]' : 'text-[#6e5a46]'}`}>
+                          Diari ({life.spouses.length}/{maxSpouses})
+                        </button>
+                      </div>
+                      {life.spouses.length > 0 && (
+                        <MiniBtn label="+ Anak" accent onClick={() => props.onHaveChild(life.spouses[0].id)} />
+                      )}
+                    </div>
+
+                    {peopleSub === 'active' && focusNeighbour && (
+                      <div className="grid grid-cols-1 gap-2 md:grid-cols-[1.15fr_1.65fr]">
+                        {/* KAD UTAMA: Siapa yang tengah borak / fokus! */}
+                        <div className="flex items-center justify-between gap-2 rounded-xl border-2 border-[#d46888] bg-[#fdf0f4] px-3 py-2">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5">
+                              <span className="truncate text-xs font-extrabold text-[#33271c]">{focusNeighbour.name}</span>
+                              <span className="rounded bg-white px-1.5 py-0.5 text-[9px] font-bold text-[#78634e]">{focusNeighbour.age}t</span>
+                              {focusNeighbour.dating && <span className="rounded bg-[#d4456c] px-1.5 py-0.5 text-[9px] font-extrabold text-white">BERCINTA</span>}
+                              {focusNeighbour.isLdr && <span className="rounded bg-[#4c79a6] px-1.5 py-0.5 text-[9px] font-extrabold text-white">LDR</span>}
+                            </div>
+                            <div className="mt-1 grid grid-cols-2 gap-2">
+                              <StatBar label="Hubungan" value={focusNeighbour.relationship} color="#3f7d65" />
+                              <StatBar label="Cinta" value={focusNeighbour.romance} color="#d46888" />
+                            </div>
+                          </div>
+                          <div className="flex shrink-0 flex-col gap-1">
+                            <MiniBtn
+                              label={isNear('neighbour', focusNeighbour.id) ? 'Buka Kad' : 'Pergi'}
+                              accent={isNear('neighbour', focusNeighbour.id)}
+                              onClick={() => isNear('neighbour', focusNeighbour.id) ? props.onOpenNearbyMenu() : props.onWalkTo('neighbour', focusNeighbour.id)}
+                            />
+                            {!focusNeighbour.dating && !focusNeighbour.isKid && focusNeighbour.isSingle && life.age >= 13 && (
+                              <button
+                                type="button"
+                                disabled={!((life.age >= 17 && focusNeighbour.relationship >= 100) || (life.age < 17 && (focusNeighbour.relationship >= 80 || focusNeighbour.romance >= 70)))}
+                                onClick={() => props.onStartDating(focusNeighbour.id)}
+                                className="cursor-pointer rounded-lg bg-[#d4456c] px-2 py-0.5 text-[9.5px] font-extrabold text-white disabled:cursor-not-allowed disabled:opacity-40"
+                              >
+                                Bercinta
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Barisan Kompak Jiran Lain (tiada scroll!) */}
+                        <div className="grid grid-cols-3 gap-1 sm:grid-cols-4 md:grid-cols-5">
+                          {life.neighbours.filter((n) => n.id !== focusNeighbour.id).slice(0, 10).map((n) => (
+                            <button
+                              key={n.id}
+                              type="button"
+                              onClick={() => {
+                                props.onFocusNeighbour(n.id);
+                                props.onWalkTo('neighbour', n.id);
+                              }}
+                              className={`flex cursor-pointer flex-col rounded-lg border px-1.5 py-1 text-left transition-colors ${
+                                isNear('neighbour', n.id)
+                                  ? 'border-[#d6a235] bg-[#fff6db]'
+                                  : 'border-[#e4d3ba] bg-[#f7efe0] hover:bg-[#efe1ca]'
+                              }`}
+                            >
+                              <span className="truncate text-[10px] font-extrabold text-[#33271c]">{shortPersonLabel(n.name)}</span>
+                              <span className="text-[9px] font-bold text-[#78634e] tabular-nums">{n.relationship}% {n.isKid ? '· Budak' : n.dating ? '· ♥' : ''}</span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {peopleSub === 'family' && (
+                      <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+                        {life.family.map((f) => (
+                          <div key={f.id} className="flex items-center justify-between gap-1.5 rounded-xl border border-[#e4d3ba] bg-[#f7efe0] px-2 py-1.5">
+                            <div className="min-w-0">
+                              <div className="truncate text-[10.5px] font-extrabold text-[#33271c]">{RELATION_LABEL_BM[f.relation]} · {f.name}</div>
+                              <div className="truncate text-[9.5px] text-[#6e5a46]">{f.jobLabel} · {f.bond}%</div>
+                            </div>
+                            <MiniBtn label="Pergi" onClick={() => props.onWalkTo('family', f.id)} />
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {peopleSub === 'log' && (
+                      <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+                        <div className="text-[10.5px] text-[#5c4938]">
+                          <strong>Pasangan:</strong> {life.spouses.length > 0 ? life.spouses.map((s) => s.name).join(', ') : 'Tiada'} ·{' '}
+                          <strong>Anak:</strong> {life.children.length > 0 ? life.children.map((c) => c.name).join(', ') : 'Tiada'}
+                          {life.exes.length > 0 && <div><strong>Bekas:</strong> {life.exes.map((e) => e.name).join(', ')}</div>}
+                        </div>
+                        <div className="flex flex-col gap-0.5 text-[10px]">
+                          {life.log.slice(0, 3).map((e, i) => (
+                            <div key={i} className="truncate"><strong>{e.age}t</strong> {e.text}</div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {normalizedTab === 'places' && (
+                  <div className="grid grid-cols-4 gap-1 sm:grid-cols-7">
+                    {LANDMARK_LIST.filter((l) => l.id !== 'house' && l.id !== 'garden' && l.id !== 'car').map((lm) => {
+                      const isBus = BUS_DESTINATIONS.includes(lm.id);
+                      return (
+                        <div key={lm.id} className="flex flex-col justify-between gap-1 rounded-xl border border-[#e4d3ba] bg-[#f7efe0] p-1.5">
+                          <span className="truncate text-[10px] font-extrabold text-[#33271c]">{lm.shortName}</span>
+                          <div className="flex gap-1">
+                            <button type="button" onClick={() => props.onWalkTo('landmark', lm.id)} className="flex-1 cursor-pointer rounded bg-[#ebe0cc] py-0.5 text-[9px] font-bold text-[#3d3126]">
+                              Jalan
+                            </button>
+                            {isBus && lm.id !== 'bus_stand' && (
+                              <button type="button" onClick={() => props.onBoardBus(lm.id)} className="flex cursor-pointer items-center justify-center rounded bg-[#e0a938] px-1 py-0.5 text-[9px] font-extrabold text-[#2b241d]" title="Naik Bas Taman">
+                                <Bus className="h-2.5 w-2.5" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {normalizedTab === 'yard' && (
+                  <div className="flex flex-col gap-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-1">
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-extrabold text-[#33271c]">Kebun ({life.garden.length} batas)</span>
+                        <MiniBtn label={isNear('garden', 'garden') ? 'Buka' : 'Pergi'} accent={isNear('garden', 'garden')} onClick={() => isNear('garden', 'garden') ? props.onOpenNearbyMenu() : props.onWalkTo('garden', 'garden')} />
+                        {CROPS.slice(0, 4).map((c) => (
+                          <button key={c.id} type="button" onClick={() => setSelectedCrop(c.id)} className={`cursor-pointer rounded-lg border px-1.5 py-0.5 text-[9.5px] font-bold ${selectedCrop === c.id ? 'border-[#3d3126] bg-[#3d3126] text-white' : 'border-[#e0d0b8] bg-[#f7efe0]'}`}>
+                            {c.name}
+                          </button>
+                        ))}
+                      </div>
+                      <MiniBtn label="Kandang Lembu & Kambing" onClick={() => props.onWalkTo('landmark', 'farm')} />
+                    </div>
+                    <div className="grid grid-cols-3 gap-1 sm:grid-cols-6">
+                      {life.pets.map((pet) => (
+                        <button
+                          key={pet.id}
+                          type="button"
+                          onClick={() => isNear('pet', pet.id) ? props.onOpenNearbyMenu() : props.onWalkTo('pet', pet.id)}
+                          className={`flex cursor-pointer items-center justify-between rounded-xl border px-2 py-1 text-[10px] font-bold ${
+                            pet.adopted ? 'border-[#e0a2b4] bg-[#fdf0f4]' : isNear('pet', pet.id) ? 'border-[#d6a235] bg-[#fff6db]' : 'border-[#e4d3ba] bg-[#f7efe0]'
+                          }`}
+                        >
+                          <span className="flex items-center gap-1 truncate"><span className="h-2 w-2 rounded-full" style={{ backgroundColor: pet.furColor }} />{pet.name}</span>
+                          <span className="text-[9px] text-[#c45b78] tabular-nums">{pet.adopted ? '🏠' : `${pet.affection}%`}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {normalizedTab === 'home' && (
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="flex items-center justify-between gap-2 rounded-xl border border-[#e4d3ba] bg-[#f7efe0] px-3 py-2">
+                      <div className="min-w-0">
+                        <div className="truncate font-extrabold text-[#33271c]">{HOUSES[life.houseTier].name}</div>
+                        <div className="text-[10px] text-[#6e5a46]">{HOUSES[life.houseTier].plots} batas kebun · Masuk 3D / Naik taraf</div>
+                      </div>
+                      <div className="flex shrink-0 gap-1">
+                        <MiniBtn
+                          label="Masuk"
+                          accent
+                          onClick={() => props.onEnterInterior('home', HOUSES[life.houseTier].name)}
+                        />
+                        <MiniBtn label={isNear('house', 'house') ? 'Buka' : 'Pergi'} onClick={() => isNear('house', 'house') ? props.onOpenNearbyMenu() : props.onWalkTo('house', 'house')} />
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 rounded-xl border border-[#e4d3ba] bg-[#f7efe0] px-3 py-2">
+                      <div className="min-w-0">
+                        <div className="truncate font-extrabold text-[#33271c]">{CARS[life.carTier].name} · {RIDES.find((r) => r.id === life.ride)?.name}</div>
+                        <div className="text-[10px] text-[#6e5a46]">{life.carTier === 0 ? 'B40: belum ada kereta!' : 'Beli / naik taraf Mercedes'}</div>
+                      </div>
+                      <MiniBtn label={isNear('car', 'car') ? 'Buka' : 'Pergi'} accent={isNear('car', 'car')} onClick={() => isNear('car', 'car') ? props.onOpenNearbyMenu() : props.onWalkTo('car', 'car')} />
+                    </div>
+                  </div>
+                )}
+
+                {normalizedTab === 'work' && (
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    {life.uniYearsLeft > 0 ? (
+                      <>
+                        <span className="font-extrabold text-[#33271c]">{currentCourse?.name} ({life.uniYearsLeft} thn lagi)</span>
+                        <div className="flex gap-1">
+                          {PART_TIME_JOBS.map((pt) => (
+                            <button key={pt.id} type="button" onClick={() => props.onSelectPartTime(life.partTimeJobId === pt.id ? null : pt.id)} className={`cursor-pointer rounded-lg border px-2 py-1 text-[10px] font-bold ${life.partTimeJobId === pt.id ? 'border-[#3b8562] bg-[#3b8562] text-white' : 'border-[#e4d3ba] bg-[#f7efe0]'}`}>
+                              {pt.name}
+                            </button>
+                          ))}
+                        </div>
+                      </>
+                    ) : life.age < 17 ? (
+                      <div className="flex w-full items-center justify-between gap-2">
+                        <span className="text-[11px] font-medium text-[#5c4938]">
+                          Belajar rajin di <strong>Sekolah</strong> & <strong>Library</strong> (SPM: <strong>{Math.round(life.spmPoints)}</strong>) — umur 17 penentuan Uni!
+                        </span>
+                        <div className="flex gap-1">
+                          <MiniBtn label="Ke Sekolah" accent onClick={() => props.onWalkTo('landmark', 'school')} />
+                          <MiniBtn label="Ke Library" onClick={() => props.onWalkTo('landmark', 'library')} />
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="grid w-full grid-cols-3 gap-1 sm:grid-cols-6">
+                        {JOBS.slice(0, 12).map((job) => {
+                          const unlocked = EDUCATION_RANK[life.educationLevel] >= EDUCATION_RANK[job.minEducation];
+                          const active = currentJob?.id === job.id;
+                          return (
+                            <button key={job.id} type="button" disabled={!unlocked || active} onClick={() => props.onSelectJob(job.id)} className={`flex cursor-pointer flex-col rounded-lg border px-2 py-1 text-left ${active ? 'border-[#4b9659] bg-[#e3f5e4]' : unlocked ? 'border-[#e4d3ba] bg-[#f7efe0]' : 'cursor-not-allowed border-[#e4d3ba]/40 opacity-45'}`}>
+                              <span className="truncate text-[9.5px] font-extrabold">{job.title.replace(' (Mahkamah)', '')}</span>
+                              <span className="text-[8.5px] text-[#6e5a46] tabular-nums">{active ? 'Aktif' : unlocked ? `RM${(job.salaryPerYear / 1000).toFixed(0)}k` : EDUCATION_LABEL_BM[job.minEducation]}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                    {life.currentJobId === 'lawyer' && (
+                      <button type="button" onClick={props.onOpenLawyerCase} className="flex cursor-pointer items-center gap-1 rounded-lg bg-[#7d6346] px-2.5 py-1 text-[10px] font-extrabold text-white">
+                        <Gavel className="h-3 w-3" /> Urus Kes Lokap!
+                      </button>
+                    )}
+                    {!life.jail.inJail && (
+                      <button type="button" onClick={() => props.onSteal('Kedai Runcit')} className="hidden cursor-pointer items-center gap-1 rounded-lg border border-[#cf6969] bg-[#fdf0f0] px-2 py-1 text-[9.5px] font-bold text-[#a83232]">
+                        <ShieldAlert className="h-3 w-3" /> Curi
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function StatBar({ label, value, color }: { label: string; value: number; color: string }) {
+  return (
+    <div className="flex min-w-[44px] flex-col gap-0.5">
+      <div className="flex justify-between text-[9px] font-bold text-[#6e5a46] tabular-nums">
+        <span>{label}</span>
+        <span>{Math.round(value)}</span>
+      </div>
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#3d3126]/10">
+        <div className="h-full rounded-full transition-all duration-200" style={{ width: `${Math.max(0, Math.min(100, value))}%`, backgroundColor: color }} />
+      </div>
+    </div>
+  );
+}
+
+function MiniTile({ label, hint, onClick }: { label: string; hint: string; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className="flex min-w-[66px] cursor-pointer flex-col items-center rounded-xl border border-[#e4d3ba] bg-[#f7efe0] px-2.5 py-1 text-center hover:border-[#d66a45] hover:bg-[#fff3e0]">
+      <span className="text-[10.5px] font-extrabold text-[#33271c]">{label}</span>
+      <span className="text-[9px] font-semibold text-[#78634e]">{hint}</span>
+    </button>
+  );
+}
+
+function MiniBtn({ label, onClick, accent }: { label: string; onClick: () => void; accent?: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`shrink-0 cursor-pointer rounded-lg px-2 py-1 text-[9.5px] font-extrabold whitespace-nowrap active:scale-95 ${
+        accent ? 'bg-[#d46888] text-white shadow-[0_2px_0_#9e405b]' : 'bg-[#ebe0cc] text-[#3d3126] hover:bg-[#e0d2b8]'
+      }`}
+    >
+      <Footprints className="mr-0.5 inline h-2.5 w-2.5" />
+      {label}
+    </button>
+  );
+}

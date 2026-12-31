@@ -1,0 +1,89 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Outfit", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle custom scrollbars for drawers and history log */
+.taman-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.taman-scroll::-webkit-scrollbar-track {
+  background: rgba(43, 36, 29, 0.06);
+  border-radius: 3px;
+}
+.taman-scroll::-webkit-scrollbar-thumb {
+  background: rgba(43, 36, 29, 0.24);
+  border-radius: 3px;
+}
+.taman-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(43, 36, 29, 0.38);
+}
+
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes popIn {
+  0% { opacity: 0; transform: scale(0.95) translateY(8px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes cardDeal {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.92) rotate(-1.6deg);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.015) rotate(0.4deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(0deg);
+  }
+}
+
+.animate-pop-in {
+  animation: popIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-card-deal {
+  opacity: 0;
+  animation: cardDeal 0.34s cubic-bezier(0.2, 0.9, 0.3, 1.08) forwards;
+}
+
+.card-delay-0 { animation-delay: 20ms; }
+.card-delay-1 { animation-delay: 75ms; }
+.card-delay-2 { animation-delay: 130ms; }
+.card-delay-3 { animation-delay: 185ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pop-in,
+  .animate-card-deal {
+    opacity: 1;
+    animation: none;
+  }
+}
+

@@ -1,0 +1,6 @@
+{
+  "name": "Taman Life: Little Citizens",
+  "description": "A cozy 3D neighborhood life simulator where you grow up in a Malaysian taman from childhood to age 101 — school, SPM, university, romance, gardening, and dream homes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
