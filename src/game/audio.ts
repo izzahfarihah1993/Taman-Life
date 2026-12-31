@@ -1,194 +1,108 @@
-// Cozy, cute procedural Web Audio synthesizer (kalimba / bubble-pop / music-box style)
+// Quiet, rounded toy-chime sound effects. All sounds are original, lightweight Web Audio tones.
+type Note = {hz:number;seconds:number;level:number;delay?:number;endHz?:number};
+type Cue = {notes:Note[];cooldown:number};
+const n=(hz:number,seconds:number,level:number,delay=0,endHz?:number):Note=>({hz,seconds,level,delay,endHz});
+export const SOFT_MASTER_GAIN=.34;
+export const SOFT_CUES={
+ click:{notes:[n(430,.105,.037)],cooldown:.12},
+ start:{notes:[n(440,.22,.052),n(554,.25,.044,.12),n(659,.34,.039,.24)],cooldown:.52},
+ step:{notes:[n(225,.065,.014,0,205)],cooldown:.30},
+ cash:{notes:[n(554,.21,.049),n(660,.27,.045,.11)],cooldown:.40},
+ water:{notes:[n(392,.13,.039,0,445),n(494,.16,.031,.09,550)],cooldown:.30},
+ harvest:{notes:[n(494,.21,.048),n(622,.23,.043,.12),n(740,.29,.038,.24)],cooldown:.52},
+ talk:{notes:[n(415,.13,.036,0,455),n(494,.16,.032,.105,465)],cooldown:.32},
+ love:{notes:[n(440,.26,.046),n(587,.31,.043,.14),n(698,.40,.035,.28)],cooldown:.65},
+ year:{notes:[n(466,.23,.044),n(622,.29,.038,.13)],cooldown:.48},
+ bad:{notes:[n(350,.21,.038,0,327)],cooldown:.30},
+ rejected:{notes:[n(440,.23,.038),n(392,.32,.034,.15)],cooldown:.55},
+ meow:{notes:[n(520,.20,.042,0,585),n(480,.22,.030,.14,395)],cooldown:.48},
+ bark:{notes:[n(350,.11,.036,0,395),n(391,.14,.03,.13,362)],cooldown:.43},
+ adopt:{notes:[n(523,.23,.046),n(659,.26,.041,.13),n(740,.33,.037,.26)],cooldown:.52},
+} satisfies Record<string,Cue>;
+type CueName=keyof typeof SOFT_CUES;
 
-class SoundEngine {
-  private ctx: AudioContext | null = null;
-  private muted = false;
-  private unlocked = false;
-
-  constructor() {
-    if (typeof window !== 'undefined') {
-      const unlock = () => {
-        this.unlocked = true;
-        window.removeEventListener('pointerdown', unlock);
-        window.removeEventListener('keydown', unlock);
-      };
-      window.addEventListener('pointerdown', unlock, { passive: true });
-      window.addEventListener('keydown', unlock, { passive: true });
-    }
-  }
-
-  private ensureContext(): AudioContext | null {
-    if (this.muted || !this.unlocked) return null;
-    if (typeof window === 'undefined') return null;
-    if (!this.ctx) {
-      const AC =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      if (!AC) return null;
-      try {
-        this.ctx = new AC();
-      } catch {
-        return null;
-      }
-    }
-    if (this.ctx.state === 'suspended') {
-      void this.ctx.resume().catch(() => {});
-    }
-    return this.ctx;
-  }
-
-  public isMuted(): boolean {
-    return this.muted;
-  }
-
-  public setMuted(m: boolean): void {
-    this.muted = m;
-  }
-
-  public toggleMute(): boolean {
-    this.muted = !this.muted;
-    return this.muted;
-  }
-
-  /** Soft rounded bell/kalimba pluck with gentle pitch glide and optional overtone */
-  private playPluck(
-    freq: number,
-    duration = 0.16,
-    volume = 0.08,
-    delay = 0,
-    endFreq?: number,
-    withSparkle = false,
-  ): void {
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime + delay;
-
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(freq, now);
-    if (endFreq !== undefined) {
-      osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + duration);
-    }
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(volume, now + 0.012);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + duration + 0.03);
-
-    if (withSparkle) {
-      const bell = ctx.createOscillator();
-      const bGain = ctx.createGain();
-      bell.type = 'sine';
-      bell.frequency.setValueAtTime(freq * 2, now);
-      bGain.gain.setValueAtTime(0.0001, now);
-      bGain.gain.linearRampToValueAtTime(volume * 0.32, now + 0.008);
-      bGain.gain.exponentialRampToValueAtTime(0.0001, now + duration * 0.72);
-      bell.connect(bGain);
-      bGain.connect(ctx.destination);
-      bell.start(now);
-      bell.stop(now + duration);
-    }
-  }
-
-  /** Cute bubble-pop tap for buttons & tabs */
-  public playClick(): void {
-    const base = 540 + (Math.random() - 0.5) * 90;
-    this.playPluck(base, 0.085, 0.06, 0, base * 1.38);
-  }
-
-  /** Bright cheerful kalimba welcome chime */
-  public playStart(): void {
-    this.playPluck(523.25, 0.2, 0.075, 0, undefined, true);
-    this.playPluck(659.25, 0.2, 0.075, 0.08, undefined, true);
-    this.playPluck(783.99, 0.22, 0.075, 0.16, undefined, true);
-    this.playPluck(1046.5, 0.38, 0.08, 0.24, undefined, true);
-  }
-
-  /** Soft tippy-tap footstep */
-  public playStep(): void {
-    const pitch = 210 + Math.random() * 55;
-    this.playPluck(pitch, 0.048, 0.018, 0, 120);
-  }
-
-  /** Sparkling coin/upgrade chime */
-  public playCash(): void {
-    this.playPluck(987.77, 0.14, 0.065, 0, undefined, true);
-    this.playPluck(1318.51, 0.28, 0.07, 0.075, undefined, true);
-  }
-
-  /** Cute water droplet plip-plop */
-  public playWater(): void {
-    this.playPluck(420, 0.11, 0.06, 0, 760);
-    this.playPluck(560, 0.12, 0.055, 0.065, 980);
-  }
-
-  /** Happy garden harvest sparkle */
-  public playHarvest(): void {
-    this.playPluck(587.33, 0.14, 0.065, 0, undefined, true);
-    this.playPluck(739.99, 0.14, 0.065, 0.065, undefined, true);
-    this.playPluck(880, 0.16, 0.065, 0.13, undefined, true);
-    this.playPluck(1174.66, 0.34, 0.075, 0.195, undefined, true);
-  }
-
-  /** Cozy little Animal-Crossing-style friendly chirp */
-  public playTalk(): void {
-    const base = 440 + Math.random() * 90;
-    this.playPluck(base, 0.07, 0.05, 0, base * 1.24);
-    this.playPluck(base * 1.18, 0.08, 0.045, 0.065, base * 0.96);
-    this.playPluck(base * 1.06, 0.07, 0.04, 0.13, base * 1.22);
-  }
-
-  /** Sweet music-box heart chord */
-  public playLove(): void {
-    this.playPluck(523.25, 0.24, 0.065, 0, undefined, true);
-    this.playPluck(659.25, 0.24, 0.065, 0.09, undefined, true);
-    this.playPluck(783.99, 0.28, 0.065, 0.18, undefined, true);
-    this.playPluck(1046.5, 0.45, 0.075, 0.27, undefined, true);
-  }
-
-  /** Gentle birthday chime */
-  public playYearChime(): void {
-    this.playPluck(587.33, 0.2, 0.05, 0, undefined, true);
-    this.playPluck(880, 0.32, 0.055, 0.09, undefined, true);
-  }
-
-  /** Soft gentle boop instead of harsh buzz */
-  public playBad(): void {
-    this.playPluck(330, 0.12, 0.05, 0, 260);
-    this.playPluck(260, 0.16, 0.045, 0.09, 210);
-  }
-
-  /** Sad little music-box sigh when proposal is rejected */
-  public playRejected(): void {
-    this.playPluck(493.88, 0.24, 0.065, 0, 460);
-    this.playPluck(440, 0.24, 0.065, 0.18, 405);
-    this.playPluck(349.23, 0.45, 0.065, 0.36, 293.66);
-  }
-
-  /** Adorable tiny soft kitty meow chirp */
-  public playMeow(): void {
-    const start = 690 + Math.random() * 90;
-    this.playPluck(start, 0.16, 0.062, 0, start * 1.32);
-    this.playPluck(start * 1.3, 0.22, 0.052, 0.11, start * 0.9);
-  }
-
-  /** Bouncy happy puppy double-yip */
-  public playBark(): void {
-    const pitch = 390 + Math.random() * 65;
-    this.playPluck(pitch, 0.08, 0.065, 0, pitch * 1.48);
-    this.playPluck(pitch * 1.18, 0.09, 0.06, 0.095, pitch * 1.32);
-  }
-
-  /** Celebratory pet adoption sparkle melody */
-  public playAdopt(): void {
-    this.playPluck(659.25, 0.16, 0.07, 0, undefined, true);
-    this.playPluck(783.99, 0.16, 0.07, 0.08, undefined, true);
-    this.playPluck(987.77, 0.18, 0.07, 0.16, undefined, true);
-    this.playPluck(1318.51, 0.42, 0.08, 0.24, undefined, true);
-  }
+/** Same audio path for realtime playback and offline waveform checks. */
+export function createSoftBus(ctx:BaseAudioContext){
+ const smooth=ctx.createBiquadFilter();
+ smooth.type='lowpass';smooth.frequency.value=1150;smooth.Q.value=.65;
+ const master=ctx.createGain();master.gain.value=SOFT_MASTER_GAIN;
+ smooth.connect(master);master.connect(ctx.destination);
+ return {input:smooth,master};
 }
+export function scheduleSoftCue(ctx:BaseAudioContext,destination:AudioNode,name:CueName,at=ctx.currentTime){
+ const cue=SOFT_CUES[name];
+ for(const note of cue.notes){
+  const start=at+(note.delay??0),duration=note.seconds;
+  const oscillator=ctx.createOscillator(),envelope=ctx.createGain();
+  oscillator.type='sine';oscillator.frequency.setValueAtTime(note.hz,start);
+  if(note.endHz!==undefined)oscillator.frequency.linearRampToValueAtTime(note.endHz,start+duration);
+  // A rounded attack and gently fading tail: no click, buzz or bright overtones.
+  const attack=Math.min(.035,duration*.32);
+  envelope.gain.setValueAtTime(.0001,start);
+  envelope.gain.linearRampToValueAtTime(note.level,start+attack);
+  envelope.gain.exponentialRampToValueAtTime(.0001,start+duration);
+  oscillator.connect(envelope);envelope.connect(destination);
+  oscillator.onended=()=>{oscillator.disconnect();envelope.disconnect();};
+  oscillator.start(start);oscillator.stop(start+duration+.015);
+ }
+}
+class SoundEngine{
+ private ctx:AudioContext|null=null;
+ private bus:ReturnType<typeof createSoftBus>|null=null;
+ private muted=false;
+ private unlocked=false;
+ private lastUi=-Infinity;
+ private lastByCue=new Map<CueName,number>();
 
-export const sound = new SoundEngine();
+ constructor(){
+  if(typeof window==='undefined')return;
+  const unlock=()=>{
+   this.unlocked=true;
+   window.removeEventListener('pointerdown',unlock);window.removeEventListener('keydown',unlock);
+  };
+  window.addEventListener('pointerdown',unlock,{passive:true});
+  window.addEventListener('keydown',unlock,{passive:true});
+ }
+ private ensureContext():AudioContext|null{
+  if(this.muted||!this.unlocked||typeof window==='undefined')return null;
+  if(!this.ctx){
+   const AC=window.AudioContext||(window as unknown as {webkitAudioContext:typeof AudioContext}).webkitAudioContext;
+   if(!AC)return null;
+   try{this.ctx=new AC();this.bus=createSoftBus(this.ctx);}catch{return null;}
+  }
+  if(this.ctx.state==='suspended')void this.ctx.resume().catch(()=>{});
+  return this.ctx;
+ }
+ public isMuted(){return this.muted;}
+ public setMuted(m:boolean){
+  this.muted=m;
+  // Mute also fades out notes which are already playing or scheduled.
+  if(this.ctx&&this.bus){const now=this.ctx.currentTime;const gain=this.bus.master.gain;gain.cancelScheduledValues(now);gain.setTargetAtTime(m?0:SOFT_MASTER_GAIN,now,.025);}
+ }
+ public toggleMute(){this.setMuted(!this.muted);return this.muted;}
+ private play(name:CueName){
+  const ctx=this.ensureContext();if(!ctx||!this.bus)return;
+  const now=ctx.currentTime,last=this.lastByCue.get(name)??-Infinity;
+  if(now-last<SOFT_CUES[name].cooldown)return;
+  // Rapid chat clicks, hovering near NPCs and walking should never pile up.
+  if(name==='step'){if(now-this.lastUi<.23)return;}
+  else{if(now-this.lastUi<.11)return;this.lastUi=now;}
+  this.lastByCue.set(name,now);
+  scheduleSoftCue(ctx,this.bus.input,name,now);
+ }
+ public playClick(){this.play('click');}
+ public playStart(){this.play('start');}
+ public playStep(){this.play('step');}
+ public playCash(){this.play('cash');}
+ public playWater(){this.play('water');}
+ public playHarvest(){this.play('harvest');}
+ public playTalk(){this.play('talk');}
+ public playLove(){this.play('love');}
+ public playYearChime(){this.play('year');}
+ public playBad(){this.play('bad');}
+ public playRejected(){this.play('rejected');}
+ public playMeow(){this.play('meow');}
+ public playBark(){this.play('bark');}
+ public playAdopt(){this.play('adopt');}
+}
+export const sound=new SoundEngine();

@@ -142,10 +142,10 @@ export function ProximityCardMenu(props: ProximityCardMenuProps) {
       { id: 'talk', title: 'Berbual Mesra', desc: 'Tanya khabar dan kongsi kisah harian.', hint: '+6% Mesra · +5 Ceria', icon: MessageCircle, iconColor: '#3f7d65', onClick: () => props.onFamilyAction(f.id, 'talk') },
       {
         id: 'help',
-        title: f.relation === 'mother' && life.bracket === 'B40' ? 'Tolong Gerai Ibu' : 'Bantu Keluarga',
-        desc: f.relation === 'mother' && life.bracket === 'B40' ? 'Bantu bungkus nasi lemak tepi jalan.' : 'Ringankan kerja di rumah bersama keluarga.',
-        hint: f.relation === 'mother' && life.bracket === 'B40' ? '+RM 180 · +6% Ibu' : '+10% Mesra',
-        accent: f.relation === 'mother' && life.bracket === 'B40',
+        title: f.relation === 'mother' && f.alive && f.jobLabel.includes('Nasi Lemak') ? 'Tolong Gerai Ibu' : 'Bantu Keluarga',
+        desc: f.relation === 'mother' && f.alive && f.jobLabel.includes('Nasi Lemak') ? 'Bantu bungkus nasi lemak tepi jalan.' : 'Ringankan kerja di rumah bersama keluarga.',
+        hint: f.relation === 'mother' && f.alive && f.jobLabel.includes('Nasi Lemak') ? '+RM 180 · +6% Ibu' : '+10% Mesra',
+        accent: f.relation === 'mother' && f.alive && f.jobLabel.includes('Nasi Lemak'),
         icon: HandHeart,
         iconColor: '#d97a38',
         onClick: () => props.onFamilyAction(f.id, 'help'),
@@ -285,7 +285,7 @@ export function ProximityCardMenu(props: ProximityCardMenuProps) {
     } else if (lm.id === 'nasi_lemak') {
       cards = [
         { id: 'eat-nl', title: 'Beli Nasi Lemak Daun Pisang', desc: 'Sambal tumis padu & telur rebus hangat.', hint: 'RM 12 · +8 Ceria', icon: Utensils, iconColor: '#d97a38', disabled: life.stats.money < 12, onClick: () => props.onLandmarkAction(lm.name, 'eat') },
-        { id: 'help-nl', title: life.bracket === 'B40' ? 'Tolong Ibu Berniaga' : 'Bantu Gerai', desc: 'Dapat duit saku & eratkan kasih sayang.', hint: '+RM 180', accent: life.bracket === 'B40', icon: HandHeart, iconColor: '#c95e2c', onClick: () => props.onLandmarkAction(lm.name, 'help_ibu') },
+        { id: 'help-nl', title: 'Bantu Gerai', desc: 'Bantu menyediakan tempahan dan dapatkan duit saku.', hint: '+RM 180', accent: true, icon: HandHeart, iconColor: '#c95e2c', onClick: () => props.onLandmarkAction(lm.name, 'help_ibu') },
       ];
     } else if (lm.id === 'gerai') {
       cards = [

@@ -42,3 +42,8 @@ The version includes a static-assets Wrangler configuration for the existing Wor
 - New Malaysian everyday stories and the Cerita Taman activity: Oyen's fish, kenduri, lost slippers, mamak, neighbourhood group-chat, family antics and more. Original funny choice events, no copied code or assets.
 - Residential zone expanded to eight neighbouring lots plus the player's home; schools, hospital, library, shops, police and court are in the rear service district, with a separate road. A smaller surau, gerai, playground and farm remain near the residential area. Tanah Perkuburan Islam & Taman Kenangan at the eastern edge has memorial plots, including smaller infant markers; every loss has a lightweight instanced plot and a full record in the memorial register.
 - Existing bus, taxis, bikes, flyover, 200-profile catalogue, interior interactions, free-hosting build and previous economy remain. Main/live deployment untouched.
+
+## V2.4.1 cosy sound polish
+- All procedural effects use short rounded low-register toy chimes, gentle envelope attacks/fades, a quiet master bus and low-pass filtering. No sharp high sparkle overtones, no repeated loud notes; rapid UI/chat clicks and footsteps are rate-limited. The mute toggle fades already scheduled effects as well.
+- Nasi lemak stall description and interaction card are neutral, without revealing the B40-specific family story mechanic. A player can still discover a fictional mother's actual job through family interactions and life events.
+- Previous gameplay unchanged; no live deployment.

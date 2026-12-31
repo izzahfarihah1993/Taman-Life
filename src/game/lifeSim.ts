@@ -1158,7 +1158,7 @@ function buildBracketSchoolEvent(state: LifeState, age: number): ActiveEvent {
       kind: 'school',
       chapter,
       title: 'Subuh di Gerai Nasi Lemak Ibu',
-      subtitle: 'Semangat keluarga B40',
+      subtitle: 'Pagi di Taman Harmoni',
       body: 'Ibu membungkus nasi lemak daun pisang di tepi jalan sebelum subuh. "Nak tolong ibu berniaga sekejap, atau terus ke library?"',
       options: [
         {
@@ -1838,7 +1838,7 @@ export function visitLandmarkAction(
     state.stats.money += 180;
     state.stats.stress = clamp(state.stats.stress + 5);
     state.stats.reputation = clamp(state.stats.reputation + 3);
-    const mom = state.family.find((f) => f.relation === 'mother');
+    const mom = state.family.find((f) => f.relation === 'mother'&&f.alive&&f.jobLabel.includes('Nasi Lemak'));
     if (mom) mom.bond = clamp(mom.bond + 6);
     state.lastToast = 'Membantu gerai nasi lemak (+RM 180)!';
     return { ok: true, message: state.lastToast };
@@ -2092,7 +2092,7 @@ export function interactFamilyMember(
 ): { ok: boolean; message: string } {
   const f = state.family.find((m) => m.id === memberId);
   if (!f || !f.alive) return { ok: false, message: 'Ahli keluarga tidak ditemui.' };
-  if (action === 'help' && f.relation === 'mother' && state.bracket === 'B40') {
+  if (action === 'help' && f.relation === 'mother' && f.jobLabel.includes('Nasi Lemak')) {
     return visitLandmarkAction(state, 'Gerai Nasi Lemak Ibu', 'help_ibu');
   }
   f.bond = clamp(f.bond + (action === 'help' ? 10 : 6));

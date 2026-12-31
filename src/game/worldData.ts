@@ -74,7 +74,7 @@ export const WORLD_LANDMARKS: Record<LandmarkId, LandmarkDef> = {
     doorPos: [-8.6, 13.8],
     radius: 3.3,
     color: '#d97a38',
-    desc: 'Gerai daun pisang wangi tepi jalan (diusahakan Ibu jika B40!).',
+    desc: 'Singgah untuk nasi lemak hangat berbungkus daun pisang.',
   },
   gerai: {
     id: 'gerai',
