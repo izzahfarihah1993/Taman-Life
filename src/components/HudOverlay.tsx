@@ -69,6 +69,7 @@ export type DockTab = 'life' | 'garden' | 'pets' | 'shop' | 'career' | 'romance'
 
 interface HudOverlayProps {
   life: LifeState;
+  noticeVersion?: number;
   timeSpeed: 0 | 1 | 2;
   muted: boolean;
   nearby: NearbyInteractable | null;
@@ -145,6 +146,13 @@ export function HudOverlay(props: HudOverlayProps) {
   useEffect(()=>{if(props.jodohRequest>0)setPeopleSub('online');},[props.jodohRequest]);
   useEffect(()=>{if(props.memorialRequest>0)setPeopleSub('memorial');},[props.memorialRequest]);
   const [childMatch,setChildMatch]=useState<string|null>(null);
+  const [noticeVisible,setNoticeVisible]=useState(true);
+  useEffect(()=>{
+    setNoticeVisible(true);
+    if(!life.lastToast)return;
+    const id=window.setTimeout(()=>setNoticeVisible(false),4000);
+    return ()=>window.clearTimeout(id);
+  },[life.lastToast,props.noticeVersion]);
 
   const normalizedTab: 'today' | 'people' | 'places' | 'yard' | 'home' | 'work' =
     activeTab === 'garden' || activeTab === 'pets'
@@ -235,7 +243,7 @@ export function HudOverlay(props: HudOverlayProps) {
         {/* Bar Notifikasi / Status Dalam Bangunan */}
         <div className="hud-notices flex flex-col items-center gap-1.5">
           {life.lastToast && (
-            <div key={life.lastToast} className="hud-toast animate-pop-in hidden rounded-2xl border-2 border-[#e5d6ca] bg-[#496b59]/92 px-3.5 py-1 text-[11px] font-bold text-[#fffaf5] shadow-md sm:block">
+            <div key={`${props.noticeVersion??0}:${life.lastToast}`} role="status" className={`hud-toast ${noticeVisible?'notice-visible':'notice-expired'} animate-pop-in hidden rounded-2xl border-2 border-[#e5d6ca] bg-[#496b59]/92 px-3.5 py-1 text-[11px] font-bold text-[#fffaf5] shadow-md sm:block`}>
               {life.lastToast}
             </div>
           )}
@@ -351,7 +359,7 @@ export function HudOverlay(props: HudOverlayProps) {
               type="button"
               onClick={props.onToggleDock}
               aria-expanded={dockOpen}
-              className="flex h-7 cursor-pointer items-center gap-1 rounded-t-xl border-2 border-b-0 border-[#e5d6ca] bg-[#fffaf5]/96 px-3 text-[11px] font-bold text-[#536858]"
+              className="dock-visibility-toggle flex h-7 cursor-pointer items-center gap-1 rounded-t-xl border-2 border-b-0 border-[#e5d6ca] bg-[#fffaf5]/96 px-3 text-[11px] font-bold text-[#536858]"
             >
               {dockOpen ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronUp className="h-3.5 w-3.5" />}
               {dockOpen ? 'Tutup' : 'Buka'}
@@ -401,7 +409,7 @@ export function HudOverlay(props: HudOverlayProps) {
                 <div className="sheet-label"><span>{({today:"Hari ini",people:"Komuniti",places:"Jom jalan-jalan",yard:"Kebun & haiwan",home:"Rumah saya",work:"Pelajaran & kerja"})[normalizedTab]}</span><button type="button" aria-label="Tutup panel" onClick={props.onToggleDock}><ChevronDown size={20}/></button></div>
                 {normalizedTab === 'today' && (
                   <div className="today-layout flex flex-wrap items-center justify-between gap-2">
-                    <div className="today-summary min-w-0">
+                    <div className="today-summary today-summary-desktop min-w-0">
                       <div className="text-[10px] font-extrabold tracking-wide text-[#ad526b] uppercase">{chapter}</div>
                       <div className="text-xs font-extrabold text-[#3e4b3f]">
                         {life.birthOrderLabel} · Ayah: {life.fatherJob} · Ibu: {life.motherJob}
@@ -411,6 +419,14 @@ export function HudOverlay(props: HudOverlayProps) {
                         <div>{life.bracket==='B40'?'B40 · bina kejayaan dengan usaha, kerja sambilan dan biasiswa merit':`${life.bracket} · bantuan yuran keluarga ${BRACKET_INFO[life.bracket].tuitionSupport*100}% · sokongan tuisyen +${BRACKET_INFO[life.bracket].tutoringPerYear} SPM/tahun`}</div>
                       </div>
                     </div>
+                    <details className="today-summary-compact">
+                      <summary><span>{chapter}</span><ChevronDown size={15} aria-hidden="true"/></summary>
+                      <div className="today-summary-details">
+                        <div className="font-bold">{life.birthOrderLabel} · Ayah: {life.fatherJob} · Ibu: {life.motherJob}</div>
+                        <div>{life.age < 4 ? 'Dijaga keluarga · Tekan +1 Thn untuk membesar' : life.age < 7 ? 'Masa bermain & belajar dengan keluarga' : life.schoolLabel}{life.spmGrade ? ` · SPM: ${life.spmGrade}` : ''}</div>
+                        <div>{life.bracket==='B40'?'B40 · bina kejayaan dengan usaha, kerja sambilan dan biasiswa merit':`${life.bracket} · bantuan yuran keluarga ${BRACKET_INFO[life.bracket].tuitionSupport*100}% · sokongan tuisyen +${BRACKET_INFO[life.bracket].tutoringPerYear} SPM/tahun`}</div>
+                      </div>
+                    </details>
                     <div className="today-actions flex items-center gap-1.5">
                       {life.age<4 ? <>
                         <MiniTile label="Susu & Rehat" hint="+Sihat" onClick={props.onRestHome} />

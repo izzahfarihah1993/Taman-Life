@@ -99,6 +99,7 @@ export default function App() {
   const [jodohRequest,setJodohRequest]=useState(0);
   const [memorialRequest,setMemorialRequest]=useState(0);
   const [dockOpen, setDockOpen] = useState(true);
+  const [noticeVersion,setNoticeVersion]=useState(0);
 
   const lifeRef = useRef<LifeState>(life);
   const phaseRef = useRef<GamePhase>(phase);
@@ -112,7 +113,13 @@ export default function App() {
 
   const commitLife = useCallback((mutator: (draft: LifeState) => void) => {
     const next = cloneState(lifeRef.current);
+    // Distinguish a fresh action message from unrelated state/clock ticks, even
+    // when the player performs the same action twice.
+    const priorNotice=next.lastToast;
+    next.lastToast=null;
     mutator(next);
+    if(next.lastToast!==null)setNoticeVersion(v=>v+1);
+    else next.lastToast=priorNotice;
     if(next.age>=26&&next.alive&&next.spouses.length<lifeRef.current.spouses.length){
       setActiveTab('romance');setDockOpen(true);setMenuOpen(false);setJodohRequest(v=>v+1);
     }
@@ -315,6 +322,7 @@ export default function App() {
       {(phase === 'playing' || phase === 'paused') && (
         <HudOverlay
           life={life}
+          noticeVersion={noticeVersion}
           timeSpeed={timeSpeed}
           muted={muted}
           nearby={nearby}

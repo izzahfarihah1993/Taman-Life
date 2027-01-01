@@ -589,3 +589,69 @@
  .deck-drag-layer{transform:none!important;}
  .deck-drag-layer.committing{opacity:1;}
 }
+
+/* V2.9: phone-first compact HUD. Keep 44px targets, reserve room for the town. */
+.camera-toggle,.today-summary-compact{display:none;}
+@media(max-width:620px) and (orientation:portrait){
+ .hud-shell{padding:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));}
+ .hud-top-wrap{gap:3px;}
+ .hud-top{gap:4px;}
+ .hud-stats{padding:6px 8px;gap:3px;border-radius:15px;}
+ .hud-balance{gap:4px;}
+ .hud-balance .font-display{font-size:16px;}
+ .hud-profile{font-size:10px;line-height:1.2;column-gap:4px;}
+ .hud-stats .stat-meter{gap:1px;}
+ .hud-stats .stat-meter>div:last-child{height:4px;}
+ .hud-top-actions{gap:2px;}
+ .hud-top-actions button{border-radius:11px;}
+ .hud-notices .hud-toast{font-size:11px;line-height:1.25;padding:4px 9px;max-width:100%;border-width:1px;}
+ .hud-notices .notice-expired{display:none;}
+ .hud-notices:not(:has(.interior-banner)):has(.notice-expired){display:none;}
+ .touch-world-controls{gap:4px;align-items:flex-start;min-height:44px;}
+ .camera-toggle{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:14px;color:var(--leaf);touch-action:manipulation;}
+ .camera-toggle[aria-expanded=true]{background:#e6ecdf;}
+ .camera-collapsed .touch-camera-group,.camera-collapsed .touch-direction-pad{display:none;}
+ .camera-expanded .touch-camera-group{margin:0;width:auto;max-width:calc(100% - 48px);padding:0;gap:0;flex-wrap:wrap;border-radius:13px;}
+ .camera-expanded .touch-camera-button{border-radius:11px;}
+ .hud-bottom{gap:4px;max-height:58dvh;}
+ .taman-dock{gap:3px;}
+ .dock-surface{border-radius:16px;}
+ .dock-tabs,.dock-surface.dock-collapsed .dock-tabs{gap:1px;padding:2px;}
+ .dock-tab{height:44px;min-height:44px;gap:2px;padding:3px 0;border-radius:11px;font-size:10px;}
+ .dock-tab svg{width:17px;height:17px;}
+ .dock-time .dock-visibility-toggle{display:none;}
+ .dock-time{justify-content:flex-end;gap:0;}
+ .dock-time>div{padding:1px;gap:2px;border-radius:13px;}
+ .dock-time button{min-height:44px;min-width:44px;border-radius:10px;}
+ .dock-time .advance-year{min-width:72px;}
+ .taman-dock-content{max-height:min(29dvh,220px);padding:5px 8px 8px;}
+ .sheet-label{font-size:15px;line-height:1.2;margin:0 0 4px;padding:0;min-height:44px;}
+ .sheet-label button{min-height:44px;width:44px;border-radius:10px;}
+ .today-layout{gap:5px;}
+ .today-summary-desktop{display:none;}
+ .today-summary-compact{display:block;background:#f0f2e8;border:1px solid #e3e5d8;border-radius:11px;padding:0 8px;order:2;}
+ .today-summary-compact summary{display:flex;align-items:center;justify-content:space-between;gap:5px;min-height:44px;color:#a34f67;font-size:11px;font-weight:850;list-style:none;cursor:pointer;}
+ .today-summary-compact summary::-webkit-details-marker{display:none;}
+ .today-summary-compact summary svg{flex:none;}
+ .today-summary-compact[open] summary svg{transform:rotate(180deg);}
+ .today-summary-details{font-size:12px;line-height:1.4;padding:0 0 8px;display:grid;gap:4px;}
+ .today-actions{order:1;gap:4px;grid-template-columns:repeat(3,minmax(0,1fr));}
+ .game-viewport .mini-tile{min-height:57px;padding:4px 3px;gap:1px;border-radius:10px;}
+ .mini-tile .mini-sticker{width:23px;height:23px;border-radius:7px;}
+ .mini-tile .mini-sticker svg{width:15px;height:15px;}
+ .today-actions .mini-tile>span:nth-child(2){font-size:11px;line-height:1.15;}
+ .today-actions .mini-tile>span:nth-child(3){font-size:10px;line-height:1.1;}
+ .nearby-prompt{font-size:12px;padding:3px 12px;border-radius:13px;}
+ .taman-proximity{max-height:min(32dvh,250px);padding:8px;border-radius:16px;}
+ .proximity-heading{top:-8px;padding:3px 0;}
+ .game-viewport .interaction-card{padding:8px;min-height:76px;}
+ .game-viewport .interaction-card .card-sticker{width:30px;height:30px;}
+ .interaction-hint{margin-left:0;}
+ .interior-banner{padding:4px 8px;gap:4px;border-radius:12px;}
+}
+@media(max-width:350px) and (orientation:portrait){
+ .camera-expanded .touch-camera-group{max-width:calc(100% - 48px);}
+ .camera-expanded .touch-camera-button{width:44px;height:44px;}
+ .hud-stats{padding:5px 6px;}
+ .dock-tab{font-size:9.5px;}
+}
