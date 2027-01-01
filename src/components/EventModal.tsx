@@ -1,5 +1,6 @@
-import { BookOpen, Sparkles, Heart, GraduationCap, Briefcase, Stethoscope, Scale, ChevronRight, MessageCircle } from 'lucide-react';
+import { BookOpen, Sparkles, Heart, GraduationCap, Briefcase, Stethoscope, Scale, MessageCircle } from 'lucide-react';
 import type { ActiveEvent } from '../game/types';
+import {LifeChoiceDeck} from './LifeChoiceDeck';
 
 interface EventModalProps {
   event: ActiveEvent;
@@ -72,37 +73,7 @@ export function EventModal({ event, age, onChoose }: EventModalProps) {
           {event.body}
         </p>
 
-        {/* Animated 2-Row Card Grid for Story Choices */}
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {event.options.map((opt, idx) => (
-            <button
-              key={opt.id}
-              type="button"
-              onClick={() => onChoose(opt.id)}
-              data-animated-card="story" data-tap-tone={calm?'quiet':undefined}
-              className={`story-choice animate-card-deal card-delay-${Math.min(3, idx)} group flex min-h-[104px] w-full cursor-pointer flex-col justify-between rounded-2xl border-2 border-[#e5d6ca] bg-[#f7f1e8] p-4 text-left transition-all hover:-translate-y-1 hover:border-[#b95770] hover:bg-[#fff4e3] hover:shadow-[0_8px_18px_rgba(140,80,35,0.12)] active:translate-y-0 focus-visible:ring-2 focus-visible:ring-[#b95770] focus-visible:outline-none`}
-            >
-              <div>
-                <div className="story-choice-heading flex items-start gap-2">
-                  <span className="choice-number" style={{color:accent,backgroundColor:accent+'1d'}} aria-hidden="true">{String(idx+1).padStart(2,'0')}</span><span className="text-sm font-extrabold text-[#3e4b3f] group-hover:text-[#b54c28]">
-                    {opt.label}
-                  </span>
-
-                </div>
-                {opt.detail && (
-                  <p className="mt-1.5 text-xs leading-snug text-[#63503e]">
-                    {opt.detail}
-                  </p>
-                )}
-              </div>
-              <div className="story-choice-footer mt-3 flex justify-end">
-                <span className="card-hint-chip rounded-lg bg-[#fffaf5] px-2.5 py-1 text-[11px] font-bold text-[#536858] tabular-nums">
-                  {opt.hint?.trim() || 'Pilih'}
-                </span><ChevronRight className="card-chevron" aria-hidden="true" size={19}/>
-              </div>
-            </button>
-          ))}
-        </div>
+        <LifeChoiceDeck key={event.id} options={event.options} accent={accent} calm={calm} onChoose={onChoose}/>
       </div>
     </div>
   );
