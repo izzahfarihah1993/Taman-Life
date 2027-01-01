@@ -351,6 +351,7 @@ export function ProximityCardMenu(props: ProximityCardMenuProps) {
     }
   }
 
+  if(['neighbour','family','pet','farm'].includes(target.kind))headerSub+=' · Menunggu anda';
   if(compact&&!rich)return <div className="taman-proximity pocket-proximity pointer-events-auto" role="dialog" aria-label={`Interaksi ${headerTitle}`}>
     <CompactPages key={target.kind+'-'+target.id} title={headerTitle} pageSize={4} columns={2} actions={cards.map(c=>({id:c.id,label:c.title,hint:c.hint,description:c.desc,icon:c.icon,color:c.iconColor,onClick:c.onClick,disabled:c.disabled,quiet:c.danger||['cemetery','hospital','police','court'].includes(target.id)}))} controls={<><button type="button" aria-label="Butiran interaksi" onClick={()=>setRich(true)}>i</button><button type="button" aria-label="Tutup menu interaksi" onClick={props.onClose}><X size={17}/></button></>}/>
     <span className="pocket-interaction-sub">{headerSub}</span>

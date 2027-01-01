@@ -136,6 +136,8 @@ export default function App() {
     worldRef.current?.syncState(next);
   }, []);
 
+  useEffect(()=>{if(!menuOpen)worldRef.current?.endInteraction();},[menuOpen]);
+
   useEffect(() => {
     document.body.dataset.state = phase;
     worldRef.current?.setPhase(phase);
@@ -157,8 +159,10 @@ export default function App() {
           sound.playClick();
         });
       },
+      onInteractionEnd:()=>setMenuOpen(false),
       onNearbyChange: (n) => {
         setNearby(n);
+        if(world.isInteracting())return;
         if (!n) {
           setMenuOpen(false);
         } else if (!world.isAutoWalking()) {
@@ -171,9 +175,9 @@ export default function App() {
               setLife(next);
             }
           }
-          // On small/touch screens, show the manual interaction button rather than crowding the view.
-          const touch=window.matchMedia('(pointer: coarse)').matches||window.innerWidth<768;
-          setMenuOpen(!touch);
+          // A nearby prompt is a suggestion, not a commitment. Only an explicit
+          // card, character tap, E, or chosen walking destination starts a hold.
+          setMenuOpen(false);
         }
       },
       onArriveInteractable: (n) => {
@@ -277,6 +281,7 @@ export default function App() {
       }
       if (k === 'escape' || k === 'p') {
         if (menuOpen) {
+          worldRef.current?.endInteraction();
           setMenuOpen(false);
           return;
         }
@@ -290,7 +295,8 @@ export default function App() {
       if (phaseRef.current === 'playing' && !lifeRef.current.activeEvent) {
         if (k === 'e' && nearbyRef.current) {
           sound.playClick();
-          setMenuOpen((o) => !o);
+          if(menuOpen){worldRef.current?.endInteraction();setMenuOpen(false);}
+          else if(!worldRef.current?.openInteraction(nearbyRef.current))worldRef.current?.walkToInteractable(nearbyRef.current.kind,nearbyRef.current.id);
         }
         if (k === 'h') setDockOpen((o) => !o);
       }
@@ -336,6 +342,7 @@ export default function App() {
           onSetTab={(t) => {
             sound.playClick();
             setActiveTab(t);
+            worldRef.current?.cancelInteractionSelection();
             setMenuOpen(false);
             setDockOpen(true);
           }}
@@ -358,11 +365,13 @@ export default function App() {
           onOpenNearbyMenu={() => {
             if (nearbyRef.current) {
               sound.playClick();
-              setMenuOpen(true);
+              const chosen=nearbyRef.current;
+              if(!worldRef.current?.openInteraction(chosen))worldRef.current?.walkToInteractable(chosen.kind,chosen.id);
             }
           }}
           onCloseNearbyMenu={() => {
             sound.playClick();
+            worldRef.current?.endInteraction();
             setMenuOpen(false);
           }}
           onWalkTo={(kind, id) => {

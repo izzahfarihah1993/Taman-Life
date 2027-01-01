@@ -416,9 +416,15 @@ export function createInitialLife(
   );
   addLog(state, `Selamat datang ke Tahun 1! Umur 7 tahun, bersekolah di ${schoolLabel}.`, 'good');
   // A generation of neighbours grows up alongside the player.
-  for(let i=0;i<12;i++){
+  for(let i=0;i<16;i++){
     const peer=createCommunityPerson(state,i%2===0?'girl':'guy',6+i%5,false,rng);
     state.neighbours.push(peer);
+  }
+  // Extra working-age neighbours create activity at the bus stop, shops,
+  // park and service district as well as a larger generation of school peers.
+  for(let i=0;i<4;i++){
+    const resident=createCommunityPerson(state,i%2===0?'girl':'guy',22+i*3,false,rng);
+    state.neighbours.push(resident);
   }
 
   return state;
@@ -1953,7 +1959,9 @@ function updateResidentStage(n:Neighbour){
     return;
   }
   n.role=n.age<7?'Budak Taman':n.age<18?'Pelajar Sekolah':n.age>=68?'Pesara':n.adultRole??'Penduduk Taman';
-  n.routine=n.age<7?'park':n.age<18?'school':n.age>=68?'park':n.adultRoutine??'home';
+  // Younger residents alternate school and neighbourhood recreation; not every child crowds one destination.
+  const playsAfterSchool=n.age<13&&Number(n.id.split('-').at(-1))%3===0;
+  n.routine=n.age<7||playsAfterSchool?'park':n.age<18?'school':n.age>=68?'park':n.adultRoutine??'home';
 }
 export function isPotentialMatch(state:LifeState,n:Neighbour):boolean{
   return n.alive!==false&&n.gender!==state.gender&&n.isSingle&&n.age>=13&&state.age>=13&&
@@ -1963,10 +1971,10 @@ export function refreshCommunity(state:LifeState,rng:Rng=Math.random){
   if(state.age<18||state.age%4!==0)return;
   // Limit on-screen growth to protect low-memory laptops; online contacts remain unlimited.
   const local=state.neighbours.filter(n=>!n.onlineOnly&&n.alive!==false);
-  if(local.length>=42)return;
+  if(local.length>=48)return;
   for(const gender of ['girl','guy'] as const){
     const count=local.filter(n=>n.gender===gender&&n.isSingle&&n.age>=18&&Math.abs(n.age-state.age)<=12&&(n.proposalRetryAge??0)<=state.age).length;
-    if(count<6&&state.neighbours.filter(n=>!n.onlineOnly&&n.alive!==false).length<42){
+    if(count<6&&state.neighbours.filter(n=>!n.onlineOnly&&n.alive!==false).length<48){
       const newcomer=createCommunityPerson(state,gender,Math.max(18,Math.min(95,state.age+randInt(-4,4,rng))),false,rng);
       state.neighbours.push(newcomer);
       addLog(state,`${newcomer.name}, ${newcomer.role}, baru berpindah ke Taman Harmoni!`,'good');

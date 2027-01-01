@@ -2,12 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createInitialLife,refreshCommunity,advanceOneYear,meetOnline,isPotentialMatch,startDating,endDating,proposeToNeighbour,divorceSpouse,spendQualityTime,infidelityRisk,buildEventForAge,resolveEventOption} from './lifeSim';
 
-test('26 initial residents including diverse peers age into adult roles; new local singles arrive when needed',()=>{
+test('34 initial residents including diverse peers age into adult roles; new local singles arrive when needed',()=>{
  const life=createInitialLife('guy',()=>.3,'M40');
- assert.equal(life.neighbours.length,26);
- assert.equal(new Set(life.neighbours.map(n=>n.id)).size,26);
- assert.equal(new Set(life.neighbours.map(n=>n.name)).size,26);
- assert.equal(life.neighbours.filter(n=>n.generatedResident).length,12);
+ assert.equal(life.neighbours.length,34);
+ assert.equal(new Set(life.neighbours.map(n=>n.id)).size,34);
+ assert.equal(new Set(life.neighbours.map(n=>n.name)).size,34);
+ assert.equal(life.neighbours.filter(n=>n.generatedResident).length,20);
+ assert.equal(life.neighbours.filter(n=>n.generatedResident&&n.age>=18).length,4);
  for(let i=0;i<17;i++){advanceOneYear(life,()=>.99);life.activeEvent=null;}
  assert.equal(life.age,24);
  const locals=life.neighbours.filter(n=>n.generatedResident);
