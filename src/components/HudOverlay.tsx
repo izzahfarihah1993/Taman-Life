@@ -1,5 +1,12 @@
 import {
   Briefcase,
+  BookOpen,
+  GraduationCap,
+  Stethoscope,
+  PawPrint,
+  Store,
+  Utensils,
+  Building2,
   Bus,
   ChevronDown,
   ChevronUp,
@@ -13,6 +20,8 @@ import {
   Pause,
   Play,
   RotateCcw,
+  CalendarDays,
+  Wallet,
   ShieldAlert,
   Sparkles,
   Sprout,
@@ -121,6 +130,7 @@ interface HudOverlayProps {
 
 export function HudOverlay(props: HudOverlayProps) {
   const { life, timeSpeed, muted, nearby, menuOpen, activeTab, dockOpen } = props;
+  const showInteraction=Boolean(nearby&&menuOpen&&!life.activeEvent&&!life.insideInterior);
   const [selectedCrop, setSelectedCrop] = useState<CropId>('kangkung');
   const [workSub,setWorkSub]=useState<'part'|'career'>('part');
   const [peopleSearch,setPeopleSearch]=useState('');
@@ -183,11 +193,13 @@ export function HudOverlay(props: HudOverlayProps) {
       {/* Baris Atas Ringkas */}
       <div className="hud-top-wrap flex flex-col gap-1">
       <div className="hud-top flex items-start justify-between gap-2">
-        <div className="hud-stats pointer-events-auto flex flex-col gap-1 rounded-[20px] border-2 border-[#e4d3ba] bg-[#fffaf0]/95 px-3.5 py-2 shadow-[0_6px_18px_rgba(58,42,26,0.14)]">
-          <div className="flex items-baseline gap-2">
-            <span className="font-display text-xl leading-none font-extrabold text-[#33271c] tabular-nums">{life.age}</span>
-            <span className="text-[10px] font-bold tracking-wider text-[#78634e] uppercase">thn</span>
-            <span className="text-[#d2bfa5]" aria-hidden="true">·</span>
+        <div className="hud-stats cozy-panel pointer-events-auto flex flex-col gap-1 rounded-[20px] border-2 border-[#e5d6ca] bg-[#fffaf5]/95 px-3.5 py-2 shadow-[0_6px_18px_rgba(58,42,26,0.14)]">
+          <div className="hud-balance flex flex-wrap items-center gap-1.5">
+            <CalendarDays size={15} className="text-[#b06e77]" aria-hidden="true"/>
+            <span className="font-display text-xl leading-none font-extrabold text-[#3e4b3f] tabular-nums">{life.age}</span>
+            <span className="text-[10px] font-bold tracking-wider text-[#71685f] uppercase">thn</span>
+            <span className="hud-balance-separator" aria-hidden="true"/>
+            <Wallet size={15} className="text-[#547d66]" aria-hidden="true"/>
             <span className="font-display text-base leading-none font-extrabold text-[#2f7a56] tabular-nums">
               RM {Math.round(life.stats.money).toLocaleString()}
             </span>
@@ -198,8 +210,8 @@ export function HudOverlay(props: HudOverlayProps) {
               <span className="rounded bg-[#a83e6a] px-1.5 py-0.5 text-[9px] font-extrabold text-white">KAKI CURANG</span>
             )}
           </div>
-          <div className="flex flex-wrap items-center gap-x-1.5 text-[11px] font-semibold text-[#78634e]">
-            <span className="font-bold text-[#33271c]">{life.playerName}</span>
+          <div className="hud-profile flex flex-wrap items-center gap-x-1.5 text-[11px] font-semibold text-[#71685f]">
+            <span className="font-bold text-[#3e4b3f]">{life.playerName}</span>
             <span>·</span>
             <span>{life.bracket}</span>
             <span>·</span>
@@ -218,12 +230,12 @@ export function HudOverlay(props: HudOverlayProps) {
         {/* Bar Notifikasi / Status Dalam Bangunan */}
         <div className="hud-notices flex flex-col items-center gap-1.5">
           {life.lastToast && (
-            <div className="hud-toast animate-pop-in hidden rounded-2xl border-2 border-[#e4d3ba] bg-[#3d3126]/92 px-3.5 py-1 text-[11px] font-bold text-[#fffaf0] shadow-md sm:block">
+            <div className="hud-toast animate-pop-in hidden rounded-2xl border-2 border-[#e5d6ca] bg-[#496b59]/92 px-3.5 py-1 text-[11px] font-bold text-[#fffaf5] shadow-md sm:block">
               {life.lastToast}
             </div>
           )}
           {life.insideInterior && (
-            <div className="pointer-events-auto flex items-center gap-2 rounded-2xl border-2 border-[#3d3126] bg-[#fffaf0]/97 px-3 py-1.5 text-xs font-extrabold text-[#33271c] shadow-lg">
+            <div className="interior-banner pointer-events-auto flex flex-wrap items-center gap-2 rounded-2xl border-2 border-[#496b59] bg-[#fffaf5]/97 px-3 py-1.5 text-xs font-extrabold text-[#3e4b3f] shadow-lg">
               <span>Di dalam: {life.insideInterior.label}</span>
               {life.jail.inJail ? (
                 <>
@@ -233,7 +245,7 @@ export function HudOverlay(props: HudOverlayProps) {
                   <button
                     type="button"
                     onClick={props.onAdvanceJailDay}
-                    className="cursor-pointer rounded-lg bg-[#d66a45] px-2.5 py-1 text-[10px] font-extrabold text-white"
+                    className="cursor-pointer rounded-lg bg-[#b95770] px-2.5 py-1 text-[10px] font-extrabold text-white"
                   >
                     Lalui Hari →
                   </button>
@@ -256,7 +268,7 @@ export function HudOverlay(props: HudOverlayProps) {
                   <button
                     type="button"
                     onClick={props.onExitInterior}
-                    className="flex cursor-pointer items-center gap-1 rounded-lg bg-[#3d3126] px-2.5 py-1 text-[10px] font-extrabold text-white"
+                    className="flex cursor-pointer items-center gap-1 rounded-lg bg-[#496b59] px-2.5 py-1 text-[10px] font-extrabold text-white"
                   >
                     <DoorOpen className="h-3 w-3" /> Keluar
                   </button>
@@ -268,13 +280,13 @@ export function HudOverlay(props: HudOverlayProps) {
 
         {/* Butang Kanan Atas */}
         <div className="hud-top-actions pointer-events-auto flex items-center gap-1">
-          <button type="button" tabIndex={-1} aria-label={muted ? 'Buka bunyi' : 'Senyapkan bunyi'} onClick={(e) => { e.currentTarget.blur(); props.onToggleMute(); }} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border-2 border-[#e4d3ba] bg-[#fffaf0]/95 text-[#4a392a] shadow-sm hover:bg-[#f7eedc]">
+          <button type="button" tabIndex={-1} aria-label={muted ? 'Buka bunyi' : 'Senyapkan bunyi'} onClick={(e) => { e.currentTarget.blur(); props.onToggleMute(); }} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border-2 border-[#e5d6ca] bg-[#fffaf5]/95 text-[#4a392a] shadow-sm hover:bg-[#f3efe6]">
             {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
           </button>
-          <button type="button" tabIndex={-1} aria-label="Jeda permainan" onClick={(e) => { e.currentTarget.blur(); props.onPause(); }} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border-2 border-[#e4d3ba] bg-[#fffaf0]/95 text-[#4a392a] shadow-sm hover:bg-[#f7eedc]">
+          <button type="button" tabIndex={-1} aria-label="Jeda permainan" onClick={(e) => { e.currentTarget.blur(); props.onPause(); }} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border-2 border-[#e5d6ca] bg-[#fffaf5]/95 text-[#4a392a] shadow-sm hover:bg-[#f3efe6]">
             <Pause className="h-4 w-4" />
           </button>
-          <button type="button" tabIndex={-1} aria-label="Mula hidup baharu" onClick={(e) => { e.currentTarget.blur(); props.onRestart(); }} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border-2 border-[#e4d3ba] bg-[#fffaf0]/95 text-[#4a392a] shadow-sm hover:bg-[#f7eedc]">
+          <button type="button" tabIndex={-1} aria-label="Mula hidup baharu" onClick={(e) => { e.currentTarget.blur(); props.onPause(); }} className="restart-shortcut flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border-2 border-[#e5d6ca] bg-[#fffaf5]/95 text-[#4a392a] shadow-sm hover:bg-[#f3efe6]">
             <RotateCcw className="h-4 w-4" />
           </button>
         </div>
@@ -283,7 +295,7 @@ export function HudOverlay(props: HudOverlayProps) {
       </div>
 
       {/* Bahagian Bawah: Kad Interaksi + Dock Kompak */}
-      <div className="hud-bottom flex flex-col items-center gap-1.5">
+      <div className={`hud-bottom flex flex-col items-center gap-1.5 ${showInteraction?'has-interaction':''}`}>
         {nearby && menuOpen && !life.activeEvent && !life.insideInterior && (
           <ProximityCardMenu
             target={nearby}
@@ -321,7 +333,7 @@ export function HudOverlay(props: HudOverlayProps) {
           <button
             type="button"
             onClick={props.onOpenNearbyMenu}
-            className="pointer-events-auto min-h-[38px] cursor-pointer rounded-2xl border-2 border-[#b57c1d] bg-[#fad166] px-4 py-1 text-xs font-extrabold text-[#33271c] shadow-[0_3px_0_#b57c1d] hover:bg-[#fcdb81] active:translate-y-0.5"
+            className="nearby-prompt pointer-events-auto min-h-[38px] cursor-pointer rounded-2xl border-2 border-[#b57c1d] bg-[#fad166] px-4 py-1 text-xs font-extrabold text-[#3e4b3f] shadow-[0_3px_0_#b57c1d] hover:bg-[#fcdb81] active:translate-y-0.5"
           >
             <span className="desktop-instructions">[E] </span>Buka Kad · {nearby.label}
           </button>
@@ -334,24 +346,23 @@ export function HudOverlay(props: HudOverlayProps) {
               type="button"
               onClick={props.onToggleDock}
               aria-expanded={dockOpen}
-              className="flex h-7 cursor-pointer items-center gap-1 rounded-t-xl border-2 border-b-0 border-[#e4d3ba] bg-[#fffaf0]/96 px-3 text-[11px] font-bold text-[#524030]"
+              className="flex h-7 cursor-pointer items-center gap-1 rounded-t-xl border-2 border-b-0 border-[#e5d6ca] bg-[#fffaf5]/96 px-3 text-[11px] font-bold text-[#536858]"
             >
               {dockOpen ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronUp className="h-3.5 w-3.5" />}
               {dockOpen ? 'Tutup' : 'Buka'}
             </button>
 
-            <div className="flex items-center gap-1 rounded-t-xl border-2 border-b-0 border-[#e4d3ba] bg-[#fffaf0]/96 px-2 py-0.5">
-              <button type="button" aria-label="Jeda masa" onClick={() => props.onSetTimeSpeed(0)} className={`flex h-5 w-6 cursor-pointer items-center justify-center rounded ${timeSpeed === 0 ? 'bg-[#3d3126] text-white' : 'text-[#5c4938]'}`}><Pause className="h-2.5 w-2.5" /></button>
-              <button type="button" aria-label="1x" onClick={() => props.onSetTimeSpeed(1)} className={`flex h-5 cursor-pointer items-center gap-0.5 rounded px-1.5 text-[10px] font-bold ${timeSpeed === 1 ? 'bg-[#3d3126] text-white' : 'text-[#5c4938]'}`}><Play className="h-2.5 w-2.5" />1×</button>
-              <button type="button" aria-label="2x" onClick={() => props.onSetTimeSpeed(2)} className={`flex h-5 cursor-pointer items-center gap-0.5 rounded px-1.5 text-[10px] font-bold ${timeSpeed === 2 ? 'bg-[#3d3126] text-white' : 'text-[#5c4938]'}`}><FastForward className="h-2.5 w-2.5" />2×</button>
-              <button type="button" onClick={props.onAdvanceYear} className="ml-1 h-5 cursor-pointer rounded bg-[#d66a45] px-2.5 text-[10px] font-extrabold text-white">+1 Thn</button>
+            <div className="flex items-center gap-1 rounded-t-xl border-2 border-b-0 border-[#e5d6ca] bg-[#fffaf5]/96 px-2 py-0.5">
+              <button type="button" aria-label="Jeda masa" onClick={() => props.onSetTimeSpeed(0)} className={`flex h-5 w-6 cursor-pointer items-center justify-center rounded ${timeSpeed === 0 ? 'bg-[#496b59] text-white' : 'text-[#526357]'}`}><Pause className="h-2.5 w-2.5" /></button>
+              <button type="button" aria-label="1x" onClick={() => props.onSetTimeSpeed(1)} className={`flex h-5 cursor-pointer items-center gap-0.5 rounded px-1.5 text-[10px] font-bold ${timeSpeed === 1 ? 'bg-[#496b59] text-white' : 'text-[#526357]'}`}><Play className="h-2.5 w-2.5" />1×</button>
+              <button type="button" aria-label="2x" onClick={() => props.onSetTimeSpeed(2)} className={`flex h-5 cursor-pointer items-center gap-0.5 rounded px-1.5 text-[10px] font-bold ${timeSpeed === 2 ? 'bg-[#496b59] text-white' : 'text-[#526357]'}`}><FastForward className="h-2.5 w-2.5" />2×</button>
+              <button type="button" onClick={props.onAdvanceYear} className="advance-year ml-1 h-5 cursor-pointer rounded bg-[#b95770] px-2.5 text-[10px] font-extrabold text-white">+1 Thn</button>
             </div>
           </div>
 
-          {dockOpen && (
-            <div className="w-full overflow-hidden rounded-[20px] border-2 border-[#e4d3ba] bg-[#fffaf0]/97 shadow-[0_10px_28px_rgba(58,42,26,0.18)]">
+            <div className={`dock-surface w-full overflow-hidden rounded-[20px] border-2 border-[#e5d6ca] bg-[#fffaf5]/97 shadow-[0_10px_28px_rgba(58,42,26,0.18)] ${dockOpen?'dock-expanded':'dock-collapsed'}`}>
               {/* 6 Tab Kompak */}
-              <div className="dock-tabs grid grid-cols-6 gap-1 border-b border-[#e8dac4] bg-[#f7eedc] p-1">
+              <div className="dock-tabs grid grid-cols-6 gap-1 border-b border-[#e8dac4] bg-[#f3efe6] p-1">
                 {(
                   [
                     ['today', 'Hari Ini', Sparkles, 'life'],
@@ -366,34 +377,36 @@ export function HudOverlay(props: HudOverlayProps) {
                     key={id}
                     type="button"
                     aria-label={label}
-                    onClick={() => props.onSetTab(targetTab)}
-                    className={`flex h-8 cursor-pointer items-center justify-center gap-1 rounded-xl px-1.5 text-[11px] font-bold whitespace-nowrap transition-all ${
-                      normalizedTab === id
-                        ? 'bg-[#3d3126] text-[#fffaf0] shadow-sm'
-                        : 'text-[#5c4938] hover:bg-[#efe3cd]'
+                    aria-expanded={dockOpen&&normalizedTab===id}
+                    onClick={() => dockOpen&&normalizedTab===id&&!showInteraction?props.onToggleDock():props.onSetTab(targetTab)}
+                    className={`dock-tab flex h-8 cursor-pointer items-center justify-center gap-1 rounded-xl px-1.5 text-[11px] font-bold whitespace-nowrap transition-all ${
+                      dockOpen && normalizedTab === id
+                        ? 'bg-[#496b59] text-[#fffaf5] shadow-sm'
+                        : 'text-[#526357] hover:bg-[#efe3cd]'
                     }`}
                   >
                     <Icon className="h-3 w-3 shrink-0" />
-                    <span className="dock-tab-full truncate">{label}</span><span className="dock-tab-short">{id==='people'?'Komuniti':id==='yard'?'Kebun & Haiwan':label}</span>
+                    <span className="dock-tab-full truncate">{label}</span><span className="dock-tab-short">{id==='people'?'Jiran':id==='yard'?'Kebun':id==='places'?'Lokasi':label}</span>
                   </button>
                 ))}
               </div>
 
               {/* Kandungan Kompak — Tiada Scroll Paksa pada Desktop! */}
-              <div className="taman-dock-content taman-scroll p-2.5 text-[11px]">
+              {dockOpen&&<div className="taman-dock-content taman-scroll p-2.5 text-[11px]" key={normalizedTab}>
+                <div className="sheet-label"><span>{({today:"Hari ini",people:"Komuniti",places:"Jom jalan-jalan",yard:"Kebun & haiwan",home:"Rumah saya",work:"Pelajaran & kerja"})[normalizedTab]}</span><button type="button" aria-label="Tutup panel" onClick={props.onToggleDock}><ChevronDown size={20}/></button></div>
                 {normalizedTab === 'today' && (
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="text-[10px] font-extrabold tracking-wide text-[#c96240] uppercase">{chapter}</div>
-                      <div className="text-xs font-extrabold text-[#33271c]">
+                  <div className="today-layout flex flex-wrap items-center justify-between gap-2">
+                    <div className="today-summary min-w-0">
+                      <div className="text-[10px] font-extrabold tracking-wide text-[#ad526b] uppercase">{chapter}</div>
+                      <div className="text-xs font-extrabold text-[#3e4b3f]">
                         {life.birthOrderLabel} · Ayah: {life.fatherJob} · Ibu: {life.motherJob}
                       </div>
-                      <div className="text-[10.5px] font-medium text-[#6e5a46]">
+                      <div className="text-[10.5px] font-medium text-[#6e6a60]">
                         {life.age < 4 ? 'Dijaga keluarga · Tekan +1 Thn untuk membesar' : life.age < 7 ? 'Masa bermain & belajar dengan keluarga' : life.schoolLabel}{life.spmGrade ? ` · SPM: ${life.spmGrade}` : ''}
                         <div>{life.bracket==='B40'?'B40 · bina kejayaan dengan usaha, kerja sambilan dan biasiswa merit':`${life.bracket} · bantuan yuran keluarga ${BRACKET_INFO[life.bracket].tuitionSupport*100}% · sokongan tuisyen +${BRACKET_INFO[life.bracket].tutoringPerYear} SPM/tahun`}</div>
                       </div>
                     </div>
-                    <div className="flex items-center gap-1.5">
+                    <div className="today-actions flex items-center gap-1.5">
                       {life.age<4 ? <>
                         <MiniTile label="Susu & Rehat" hint="+Sihat" onClick={props.onRestHome} />
                         <MiniTile label="Main dengan Ibu" hint="+Ceria" onClick={()=>props.onDoActivity('walk')} />
@@ -412,17 +425,17 @@ export function HudOverlay(props: HudOverlayProps) {
                 {normalizedTab === 'people' && (
                   <div className="flex flex-col gap-2">
                     {/* Sub-suis Komuniti */}
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1 rounded-lg bg-[#efe3cf] p-0.5">
-                        <button type="button" onClick={() => setPeopleSub('active')} className={`cursor-pointer rounded px-2 py-0.5 text-[10px] font-bold ${peopleSub === 'active' ? 'bg-[#fffaf0] text-[#33271c]' : 'text-[#6e5a46]'}`}>
+                    <div className="people-switch flex items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#f1e8e2] p-0.5">
+                        <button type="button" onClick={() => setPeopleSub('active')} className={`cursor-pointer rounded px-2 py-0.5 text-[10px] font-bold ${peopleSub === 'active' ? 'bg-[#fffaf5] text-[#3e4b3f]' : 'text-[#6e6a60]'}`}>
                           Aktif & Jiran
                         </button>
-                        <button type="button" onClick={() => setPeopleSub('family')} className={`cursor-pointer rounded px-2 py-0.5 text-[10px] font-bold ${peopleSub === 'family' ? 'bg-[#fffaf0] text-[#33271c]' : 'text-[#6e5a46]'}`}>
+                        <button type="button" onClick={() => setPeopleSub('family')} className={`cursor-pointer rounded px-2 py-0.5 text-[10px] font-bold ${peopleSub === 'family' ? 'bg-[#fffaf5] text-[#3e4b3f]' : 'text-[#6e6a60]'}`}>
                           Keluarga ({life.family.length})
                         </button>
-                        <button type="button" onClick={() => setPeopleSub('online')} className={`cursor-pointer rounded px-2 py-0.5 text-[10px] font-bold ${peopleSub === 'online' ? 'bg-[#fffaf0] text-[#33271c]' : 'text-[#6e5a46]'}`}>💗 Cari Jodoh</button>
-                        <button type="button" onClick={() => setPeopleSub('memorial')} className={`cursor-pointer rounded px-2 py-0.5 text-[10px] font-bold ${peopleSub==='memorial'?'bg-[#fffaf0] text-[#33271c]':'text-[#6e5a46]'}`}>Kenangan ({life.memorials.length})</button>
-                        <button type="button" onClick={() => setPeopleSub('log')} className={`cursor-pointer rounded px-2 py-0.5 text-[10px] font-bold ${peopleSub === 'log' ? 'bg-[#fffaf0] text-[#33271c]' : 'text-[#6e5a46]'}`}>
+                        <button type="button" onClick={() => setPeopleSub('online')} className={`cursor-pointer rounded px-2 py-0.5 text-[10px] font-bold ${peopleSub === 'online' ? 'bg-[#fffaf5] text-[#3e4b3f]' : 'text-[#6e6a60]'}`}>💗 Cari Jodoh</button>
+                        <button type="button" onClick={() => setPeopleSub('memorial')} className={`cursor-pointer rounded px-2 py-0.5 text-[10px] font-bold ${peopleSub==='memorial'?'bg-[#fffaf5] text-[#3e4b3f]':'text-[#6e6a60]'}`}>Kenangan ({life.memorials.length})</button>
+                        <button type="button" onClick={() => setPeopleSub('log')} className={`cursor-pointer rounded px-2 py-0.5 text-[10px] font-bold ${peopleSub === 'log' ? 'bg-[#fffaf5] text-[#3e4b3f]' : 'text-[#6e6a60]'}`}>
                           Diari ({life.spouses.length}/{maxSpouses})
                         </button>
                       </div>
@@ -432,18 +445,18 @@ export function HudOverlay(props: HudOverlayProps) {
                     {peopleSub === 'active' && focusNeighbour && (
                       <div className="grid grid-cols-1 gap-2 md:grid-cols-[1.15fr_1.65fr]">
                         {/* KAD UTAMA: Siapa yang tengah borak / fokus! */}
-                        <div className="flex items-center justify-between gap-2 rounded-xl border-2 border-[#d46888] bg-[#fdf0f4] px-3 py-2">
+                        <div className="flex items-center justify-between gap-2 rounded-xl border-2 border-[#b95778] bg-[#fdf0f4] px-3 py-2">
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5">
-                              <span className="truncate text-xs font-extrabold text-[#33271c]">{focusNeighbour.name}</span>
-                              <span className="rounded bg-white px-1.5 py-0.5 text-[9px] font-bold text-[#78634e]">{focusNeighbour.age}t</span>
+                              <span className="truncate text-xs font-extrabold text-[#3e4b3f]">{focusNeighbour.name}</span>
+                              <span className="rounded bg-white px-1.5 py-0.5 text-[9px] font-bold text-[#71685f]">{focusNeighbour.age}t</span>
                               {focusNeighbour.dating && <span className="rounded bg-[#d4456c] px-1.5 py-0.5 text-[9px] font-extrabold text-white">BERCINTA</span>}
                               {focusNeighbour.isLdr && <span className="rounded bg-[#4c79a6] px-1.5 py-0.5 text-[9px] font-extrabold text-white">LDR</span>}
                             </div>
-                            <div className="mt-1 text-[10px] text-[#78634e]">{focusNeighbour.role} · {PERSONALITY_BM[focusNeighbour.personality]} · {focusNeighbour.isSingle?(focusNeighbour.proposalRetryAge??0)>life.age?'Perlukan ruang':'Bujang':'Tidak bujang'}</div>
+                            <div className="mt-1 text-[10px] text-[#71685f]">{focusNeighbour.role} · {PERSONALITY_BM[focusNeighbour.personality]} · {focusNeighbour.isSingle?(focusNeighbour.proposalRetryAge??0)>life.age?'Perlukan ruang':'Bujang':'Tidak bujang'}</div>
                             <div className="mt-1 grid grid-cols-2 gap-2">
                               <StatBar label="Hubungan" value={focusNeighbour.relationship} color="#3f7d65" />
-                              <StatBar label="Cinta" value={focusNeighbour.romance} color="#d46888" />
+                              <StatBar label="Cinta" value={focusNeighbour.romance} color="#b95778" />
                             </div>
                           </div>
                           <div className="flex shrink-0 flex-col gap-1">
@@ -469,8 +482,8 @@ export function HudOverlay(props: HudOverlayProps) {
                         <div className="min-w-0">
                           <div className="mb-1 flex flex-wrap items-center gap-1 text-[10px]">
                             <strong>{life.neighbours.filter(n=>!n.onlineOnly&&n.alive!==false).length} Penduduk</strong>
-                            <input aria-label="Cari penduduk" placeholder="Cari nama…" value={peopleSearch} onChange={e=>setPeopleSearch(e.target.value)} className="min-w-0 flex-1 rounded border border-[#e4d3ba] bg-white px-1.5 py-1"/>
-                            <button type="button" aria-pressed={singlesOnly} onClick={()=>setSinglesOnly(v=>!v)} className={`rounded px-2 py-1 font-bold ${singlesOnly?'bg-[#d46888] text-white':'bg-[#efe1ca] text-[#5c4938]'}`}>Bujang</button>
+                            <input aria-label="Cari penduduk" placeholder="Cari nama…" value={peopleSearch} onChange={e=>setPeopleSearch(e.target.value)} className="min-w-0 flex-1 rounded border border-[#e5d6ca] bg-white px-1.5 py-1"/>
+                            <button type="button" aria-pressed={singlesOnly} onClick={()=>setSinglesOnly(v=>!v)} className={`rounded px-2 py-1 font-bold ${singlesOnly?'bg-[#b95778] text-white':'bg-[#efe1ca] text-[#526357]'}`}>Bujang</button>
                           </div>
                           <div className="grid max-h-[160px] grid-cols-2 gap-1 overflow-y-auto sm:grid-cols-3 md:grid-cols-4">
                           {life.neighbours.filter((n) => n.id !== focusNeighbour.id && !n.onlineOnly && n.alive!==false && (!singlesOnly||isPotentialMatch(life,n)) && n.name.toLowerCase().includes(peopleSearch.toLowerCase())).map((n) => (
@@ -484,11 +497,11 @@ export function HudOverlay(props: HudOverlayProps) {
                               className={`flex cursor-pointer flex-col rounded-lg border px-1.5 py-1 text-left transition-colors ${
                                 isNear('neighbour', n.id)
                                   ? 'border-[#d6a235] bg-[#fff6db]'
-                                  : 'border-[#e4d3ba] bg-[#f7efe0] hover:bg-[#efe1ca]'
+                                  : 'border-[#e5d6ca] bg-[#f7f1e8] hover:bg-[#efe1ca]'
                               }`}
                             >
-                              <span className="truncate text-[10px] font-extrabold text-[#33271c]">{shortPersonLabel(n.name)}</span>
-                              <span className="text-[9px] font-bold text-[#78634e] tabular-nums">{n.age}t · {n.relationship}% {n.isKid ? '· Budak' : n.dating ? '· ♥' : isPotentialMatch(life,n)?'· Bujang':''}</span>
+                              <span className="truncate text-[10px] font-extrabold text-[#3e4b3f]">{shortPersonLabel(n.name)}</span>
+                              <span className="text-[9px] font-bold text-[#71685f] tabular-nums">{n.age}t · {n.relationship}% {n.isKid ? '· Budak' : n.dating ? '· ♥' : isPotentialMatch(life,n)?'· Bujang':''}</span>
                             </button>
                           ))}
                         </div>
@@ -501,36 +514,36 @@ export function HudOverlay(props: HudOverlayProps) {
                     )}
                     {peopleSub === 'family' && (
                       <div className="grid max-h-[310px] grid-cols-2 gap-1.5 overflow-y-auto sm:grid-cols-4">
-                        {life.age>=18&&life.spouses.length<maxSpouses&&<button type="button" className="col-span-full rounded-xl bg-[#d46888] px-3 py-2 text-xs font-extrabold text-white" onClick={()=>setPeopleSub('online')}>💗 Cari Jodoh{life.exes.length?' Baru':''}</button>}
-                        <div className="col-span-full rounded-lg bg-[#f7efe0] p-2 text-[11px] font-bold text-[#5c4938]">{maritalStatus(life)} · Anak {life.children.length}/7 {life.pregnancy?' · Menanti kelahiran tahun hadapan':''}</div>
-                        {life.widowed.map(sp=><div key={sp.id} className="flex items-center gap-2 rounded-xl border border-[#e4d3ba] bg-[#eee9e1] px-2 py-1.5"><PersonPortrait person={sp} size={36}/><div><strong>{sp.name}</strong><div className="text-[10px] text-[#78634e]">Dalam kenangan · Meninggal dunia</div></div></div>)}
+                        {life.age>=18&&life.spouses.length<maxSpouses&&<button type="button" className="col-span-full rounded-xl bg-[#b95778] px-3 py-2 text-xs font-extrabold text-white" onClick={()=>setPeopleSub('online')}>💗 Cari Jodoh{life.exes.length?' Baru':''}</button>}
+                        <div className="col-span-full rounded-lg bg-[#f7f1e8] p-2 text-[11px] font-bold text-[#526357]">{maritalStatus(life)} · Anak {life.children.length}/7 {life.pregnancy?' · Menanti kelahiran tahun hadapan':''}</div>
+                        {life.widowed.map(sp=><div key={sp.id} className="flex items-center gap-2 rounded-xl border border-[#e5d6ca] bg-[#eee9e1] px-2 py-1.5"><PersonPortrait person={sp} size={36}/><div><strong>{sp.name}</strong><div className="text-[10px] text-[#71685f]">Dalam kenangan · Meninggal dunia</div></div></div>)}
                         {life.spouses.map(sp=>(
-                          <div key={sp.id} className="col-span-2 rounded-xl border-2 border-[#d46888] bg-[#fdf0f4] px-2 py-1.5">
+                          <div key={sp.id} className="col-span-2 rounded-xl border-2 border-[#b95778] bg-[#fdf0f4] px-2 py-1.5">
                             <div className="flex items-center gap-2"><PersonPortrait person={sp} size={44}/><div><div className="font-extrabold text-[#5a3542]">{life.gender==='guy'?'Isteri':'Suami'} · {sp.name} · {sp.age}t</div>
-                            <div className="text-[10px] text-[#78634e]">Tinggal bersama · {PERSONALITY_BM[sp.personality]} · {sp.affection}% kasih sayang · {sp.trust}% percaya</div></div></div>
+                            <div className="text-[10px] text-[#71685f]">Tinggal bersama · {PERSONALITY_BM[sp.personality]} · {sp.affection}% kasih sayang · {sp.trust}% percaya</div></div></div>
                             <div className="mt-1 flex flex-wrap gap-1">
                               {sp.neighbourId&&<MiniBtn label="Jumpa pasangan" onClick={()=>props.onWalkTo('neighbour',sp.neighbourId!)} />}
                               <MiniBtn label="Luang Masa" accent onClick={()=>props.onQualityTime(sp.id)} />
-                              <button type="button" title={babyRequirement(life,sp.id)??'Cuba menimang cahaya mata'} disabled={!!babyRequirement(life,sp.id)} className="rounded-lg bg-[#d46888] px-2 py-1 text-[10px] font-extrabold text-white disabled:opacity-40" onClick={()=>props.onHaveChild(sp.id)}>Cuba Dapat Anak</button>
+                              <button type="button" title={babyRequirement(life,sp.id)??'Cuba menimang cahaya mata'} disabled={!!babyRequirement(life,sp.id)} className="rounded-lg bg-[#b95778] px-2 py-1 text-[10px] font-extrabold text-white disabled:opacity-40" onClick={()=>props.onHaveChild(sp.id)}>Cuba Dapat Anak</button>
                               <MiniBtn label="Bercerai" onClick={()=>{if(window.confirm('Bercerai dengan '+sp.name+'?'))props.onDivorce(sp.id);}} />
                             </div>
-                            {babyRequirement(life,sp.id)&&<div className="mt-1 text-[9px] text-[#78634e]">{babyRequirement(life,sp.id)}</div>}
+                            {babyRequirement(life,sp.id)&&<div className="mt-1 text-[9px] text-[#71685f]">{babyRequirement(life,sp.id)}</div>}
                           </div>
                         ))}
                         {life.children.map(c=>(
-                          <div key={c.id} className="rounded-xl border border-[#e4d3ba] bg-[#fff7ec] px-2 py-1.5">
-                            <div className="flex items-center gap-1.5"><PersonPortrait person={c} size={34}/><div><div className="font-extrabold text-[#33271c]">{c.name} · {c.age}t</div>
-                            <div className="text-[10px] text-[#78634e]">{c.alive===false?'Dalam kenangan':c.adoptedOut?'Dijaga keluarga angkat':c.movedOut?'Keluarga sendiri · '+c.partnerName:c.age===0?'👶 Didukung penjaga':c.age<4?'🍼 Dalam stroller':'🚶 Berjalan sendiri'}</div></div></div>
+                          <div key={c.id} className="rounded-xl border border-[#e5d6ca] bg-[#fff7ec] px-2 py-1.5">
+                            <div className="flex items-center gap-1.5"><PersonPortrait person={c} size={34}/><div><div className="font-extrabold text-[#3e4b3f]">{c.name} · {c.age}t</div>
+                            <div className="text-[10px] text-[#71685f]">{c.alive===false?'Dalam kenangan':c.adoptedOut?'Dijaga keluarga angkat':c.movedOut?'Keluarga sendiri · '+c.partnerName:c.age===0?'👶 Didukung penjaga':c.age<4?'🍼 Dalam stroller':'🚶 Berjalan sendiri'}</div></div></div>
                             {c.alive!==false&&!c.movedOut&&c.age<=1&&<button type="button" className="mt-1 rounded border border-[#d5c4b0] px-1 py-0.5 text-[9px] font-bold" onClick={()=>{if(window.confirm('Dalam permainan, serahkan penjagaan '+c.name+' kepada keluarga angkat? Rekod keluarga akan kekal.'))props.onAdoptOut(c.id);}}>Keluarga Angkat</button>}
-                            {c.alive!==false&&!c.movedOut&&c.age>=21&&<button type="button" className="mt-1 rounded bg-[#d46888] px-1.5 py-1 text-[10px] font-bold text-white" onClick={()=>setChildMatch(childMatch===c.id?null:c.id)}>Bantu Anak Cari Jodoh</button>}
+                            {c.alive!==false&&!c.movedOut&&c.age>=21&&<button type="button" className="mt-1 rounded bg-[#b95778] px-1.5 py-1 text-[10px] font-bold text-white" onClick={()=>setChildMatch(childMatch===c.id?null:c.id)}>Bantu Anak Cari Jodoh</button>}
                             {childMatch===c.id&&!c.movedOut&&c.alive!==false&&adultChildMatches(life,c).map(p=><button key={p.id} type="button" onClick={()=>{props.onMarryChild(c.id,p.id);setChildMatch(null);}} className="mt-1 flex w-full items-center gap-1 rounded bg-[#fff1e8] p-1 text-left text-[9px] font-bold"><PersonPortrait person={p} size={26}/>{p.name} · {p.age}t</button>)}
                           </div>
                         ))}
                         {life.family.map((f) => (
-                          <div key={f.id} className="flex items-center justify-between gap-1.5 rounded-xl border border-[#e4d3ba] bg-[#f7efe0] px-2 py-1.5">
+                          <div key={f.id} className="flex items-center justify-between gap-1.5 rounded-xl border border-[#e5d6ca] bg-[#f7f1e8] px-2 py-1.5">
                             <div className="min-w-0">
-                              <div className="truncate text-[10.5px] font-extrabold text-[#33271c]">{RELATION_LABEL_BM[f.relation]} · {f.name}</div>
-                              <div className="truncate text-[9.5px] text-[#6e5a46]">{f.alive?f.jobLabel+' · '+f.age+'t · '+f.bond+'%':'Meninggal dunia · '+f.age+'t'}</div>
+                              <div className="truncate text-[10.5px] font-extrabold text-[#3e4b3f]">{RELATION_LABEL_BM[f.relation]} · {f.name}</div>
+                              <div className="truncate text-[9.5px] text-[#6e6a60]">{f.alive?f.jobLabel+' · '+f.age+'t · '+f.bond+'%':'Meninggal dunia · '+f.age+'t'}</div>
                             </div>
                             {f.alive&&<MiniBtn label="Pergi" onClick={() => props.onWalkTo('family', f.id)} />}
                           </div>
@@ -540,11 +553,11 @@ export function HudOverlay(props: HudOverlayProps) {
 
                     {peopleSub==='memorial'&&<div className="rounded-xl border border-[#d5daca] bg-[#f3f5ea] p-2">
                       <div className="flex items-center justify-between"><strong>🌿 Taman Kenangan · {life.memorials.length}</strong><MiniBtn label="Ziarah" onClick={()=>props.onWalkTo('landmark','cemetery')}/></div>
-                      <div className="max-h-[180px] overflow-y-auto text-[10px]">{life.memorials.length===0?'Belum ada rekod pemergian.':life.memorials.slice().reverse().map(m=><div key={m.id} className="my-1 rounded bg-[#fffaf0] px-2 py-1"><strong>{m.name}</strong> · {m.relation} · {m.infant?'Si kecil':m.age+' tahun'} · {m.cause} · Tahun hidup {m.year}</div>)}</div>
+                      <div className="max-h-[180px] overflow-y-auto text-[10px]">{life.memorials.length===0?'Belum ada rekod pemergian.':life.memorials.slice().reverse().map(m=><div key={m.id} className="my-1 rounded bg-[#fffaf5] px-2 py-1"><strong>{m.name}</strong> · {m.relation} · {m.infant?'Si kecil':m.age+' tahun'} · {m.cause} · Tahun hidup {m.year}</div>)}</div>
                     </div>}
                     {peopleSub === 'log' && (
                       <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
-                        <div className="text-[10.5px] text-[#5c4938]">
+                        <div className="text-[10.5px] text-[#526357]">
                           <strong>Pasangan:</strong> {life.spouses.length > 0 ? life.spouses.map((s) => s.name).join(', ') : 'Tiada'} ·{' '}
                           <strong>Anak:</strong> {life.children.length > 0 ? life.children.map((c) => `${c.name} (${c.age < 1 ? 'bayi' : c.age < 4 ? 'stroller' : c.age+'t'})`).join(', ') : 'Tiada'}
                           {life.exes.length > 0 && <div><strong>Bekas:</strong> {life.exes.map((e) => e.name).join(', ')}</div>}
@@ -563,15 +576,16 @@ export function HudOverlay(props: HudOverlayProps) {
                   <div className="grid grid-cols-4 gap-1 sm:grid-cols-7">
                     {LANDMARK_LIST.filter((l) => l.id !== 'house' && l.id !== 'garden' && l.id !== 'car').map((lm) => {
                       const isBus = BUS_DESTINATIONS.includes(lm.id);
+                      const PlaceIcon=({school:GraduationCap,library:BookOpen,hospital:Stethoscope,bus_stand:Bus,shop:Store,stall:Utensils,farm:PawPrint,cemetery:Sprout,court:Building2} as Record<string,typeof Bus>)[lm.id]??MapPin;
                       return (
-                        <div key={lm.id} className="flex flex-col justify-between gap-1 rounded-xl border border-[#e4d3ba] bg-[#f7efe0] p-1.5">
-                          <span className="truncate text-[10px] font-extrabold text-[#33271c]">{lm.shortName}</span>
+                        <div key={lm.id} className="place-card flex flex-col justify-between gap-1 rounded-xl border border-[#e5d6ca] bg-[#f7f1e8] p-1.5">
+                          <span className="place-name flex items-center gap-1.5 text-[10px] font-extrabold text-[#3e4b3f]"><PlaceIcon size={16} className="shrink-0 text-[#52775f]"/>{lm.shortName}</span>
                           <div className="flex gap-1">
-                            <button type="button" onClick={() => props.onWalkTo('landmark', lm.id)} className="flex-1 cursor-pointer rounded bg-[#ebe0cc] py-0.5 text-[9px] font-bold text-[#3d3126]">
+                            <button type="button" onClick={() => props.onWalkTo('landmark', lm.id)} className="flex-1 cursor-pointer rounded bg-[#f0e8dc] py-0.5 text-[9px] font-bold text-[#496b59]">
                               Jalan
                             </button>
                             {isBus && lm.id !== 'bus_stand' && (
-                              <button type="button" onClick={() => props.onBoardBus(lm.id)} className="flex cursor-pointer items-center justify-center rounded bg-[#e0a938] px-1 py-0.5 text-[9px] font-extrabold text-[#2b241d]" title="Naik Bas Taman">
+                              <button type="button" onClick={() => props.onBoardBus(lm.id)} className="bus-choice flex cursor-pointer items-center justify-center rounded bg-[#e0a938] px-1 py-0.5 text-[9px] font-extrabold text-[#2b241d]" title="Naik Bas Taman" aria-label={`Naik bas ke ${lm.shortName}`}>
                                 <Bus className="h-2.5 w-2.5" />
                               </button>
                             )}
@@ -585,11 +599,11 @@ export function HudOverlay(props: HudOverlayProps) {
                 {normalizedTab === 'yard' && (
                   <div className="flex flex-col gap-1.5">
                     <div className="flex flex-wrap items-center justify-between gap-1">
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-extrabold text-[#33271c]">Kebun ({life.garden.length} batas)</span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-extrabold text-[#3e4b3f]">Kebun ({life.garden.length} batas)</span>
                         <MiniBtn label={isNear('garden', 'garden') ? 'Buka' : 'Pergi'} accent={isNear('garden', 'garden')} onClick={() => isNear('garden', 'garden') ? props.onOpenNearbyMenu() : props.onWalkTo('garden', 'garden')} />
                         {CROPS.slice(0, 4).map((c) => (
-                          <button key={c.id} type="button" onClick={() => setSelectedCrop(c.id)} className={`cursor-pointer rounded-lg border px-1.5 py-0.5 text-[9.5px] font-bold ${selectedCrop === c.id ? 'border-[#3d3126] bg-[#3d3126] text-white' : 'border-[#e0d0b8] bg-[#f7efe0]'}`}>
+                          <button key={c.id} type="button" onClick={() => setSelectedCrop(c.id)} className={`cursor-pointer rounded-lg border px-1.5 py-0.5 text-[9.5px] font-bold ${selectedCrop === c.id ? 'border-[#496b59] bg-[#496b59] text-white' : 'border-[#e0d0b8] bg-[#f7f1e8]'}`}>
                             {c.name}
                           </button>
                         ))}
@@ -603,7 +617,7 @@ export function HudOverlay(props: HudOverlayProps) {
                           type="button"
                           onClick={() => isNear('pet', pet.id) ? props.onOpenNearbyMenu() : props.onWalkTo('pet', pet.id)}
                           className={`flex cursor-pointer items-center justify-between rounded-xl border px-2 py-1 text-[10px] font-bold ${
-                            pet.adopted ? 'border-[#e0a2b4] bg-[#fdf0f4]' : isNear('pet', pet.id) ? 'border-[#d6a235] bg-[#fff6db]' : 'border-[#e4d3ba] bg-[#f7efe0]'
+                            pet.adopted ? 'border-[#e0a2b4] bg-[#fdf0f4]' : isNear('pet', pet.id) ? 'border-[#d6a235] bg-[#fff6db]' : 'border-[#e5d6ca] bg-[#f7f1e8]'
                           }`}
                         >
                           <span className="flex items-center gap-1 truncate"><span className="h-2 w-2 rounded-full" style={{ backgroundColor: pet.furColor }} />{pet.name}</span>
@@ -616,10 +630,10 @@ export function HudOverlay(props: HudOverlayProps) {
 
                 {normalizedTab === 'home' && (
                   <div className="grid grid-cols-2 gap-2">
-                    <div className="flex items-center justify-between gap-2 rounded-xl border border-[#e4d3ba] bg-[#f7efe0] px-3 py-2">
+                    <div className="flex items-center justify-between gap-2 rounded-xl border border-[#e5d6ca] bg-[#f7f1e8] px-3 py-2">
                       <div className="min-w-0">
-                        <div className="truncate font-extrabold text-[#33271c]">{HOUSES[life.houseTier].name}</div>
-                        <div className="text-[10px] text-[#6e5a46]">{HOUSES[life.houseTier].plots} batas kebun · Masuk 3D / Naik taraf</div>
+                        <div className="truncate font-extrabold text-[#3e4b3f]">{HOUSES[life.houseTier].name}</div>
+                        <div className="text-[10px] text-[#6e6a60]">{HOUSES[life.houseTier].plots} batas kebun · Masuk 3D / Naik taraf</div>
                       </div>
                       <div className="flex shrink-0 gap-1">
                         <MiniBtn
@@ -630,10 +644,10 @@ export function HudOverlay(props: HudOverlayProps) {
                         <MiniBtn label={isNear('house', 'house') ? 'Buka' : 'Pergi'} onClick={() => isNear('house', 'house') ? props.onOpenNearbyMenu() : props.onWalkTo('house', 'house')} />
                       </div>
                     </div>
-                    <div className="flex items-center justify-between gap-2 rounded-xl border border-[#e4d3ba] bg-[#f7efe0] px-3 py-2">
+                    <div className="flex items-center justify-between gap-2 rounded-xl border border-[#e5d6ca] bg-[#f7f1e8] px-3 py-2">
                       <div className="min-w-0">
-                        <div className="truncate font-extrabold text-[#33271c]">{CARS[life.carTier].name} · {RIDES.find((r) => r.id === life.ride)?.name}</div>
-                        <div className="text-[10px] text-[#6e5a46]">{life.carTier === 0 ? 'Belum ada kereta' : 'Kereta keluarga'} · {life.ownsMotor?'Ada motosikal':'Tiada motosikal'}</div>
+                        <div className="truncate font-extrabold text-[#3e4b3f]">{CARS[life.carTier].name} · {RIDES.find((r) => r.id === life.ride)?.name}</div>
+                        <div className="text-[10px] text-[#6e6a60]">{life.carTier === 0 ? 'Belum ada kereta' : 'Kereta keluarga'} · {life.ownsMotor?'Ada motosikal':'Tiada motosikal'}</div>
                       </div>
                       <MiniBtn label={isNear('car', 'car') ? 'Buka' : 'Pergi'} accent={isNear('car', 'car')} onClick={() => isNear('car', 'car') ? props.onOpenNearbyMenu() : props.onWalkTo('car', 'car')} />
                     </div>
@@ -644,39 +658,39 @@ export function HudOverlay(props: HudOverlayProps) {
                   <div className="flex flex-col gap-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex gap-1">
-                        <button type="button" onClick={()=>setWorkSub('part')} className={`rounded-xl px-3 py-1.5 font-extrabold ${workSub==='part'?'bg-[#3d3126] text-white':'bg-[#efe3cf]'}`}>Kerja Sambilan</button>
-                        <button type="button" onClick={()=>setWorkSub('career')} className={`rounded-xl px-3 py-1.5 font-extrabold ${workSub==='career'?'bg-[#3d3126] text-white':'bg-[#efe3cf]'}`}>Pelajaran & Kerjaya</button>
+                        <button type="button" onClick={()=>setWorkSub('part')} className={`rounded-xl px-3 py-1.5 font-extrabold ${workSub==='part'?'bg-[#496b59] text-white':'bg-[#f1e8e2]'}`}>Kerja Sambilan</button>
+                        <button type="button" onClick={()=>setWorkSub('career')} className={`rounded-xl px-3 py-1.5 font-extrabold ${workSub==='career'?'bg-[#496b59] text-white':'bg-[#f1e8e2]'}`}>Pelajaran & Kerjaya</button>
                       </div>
                       {life.partTimeJobId&&<span className="rounded-lg bg-[#e3f5e4] px-2 py-1 text-[#2f7a56] font-bold">Aktif: {PART_TIME_JOBS.find(p=>p.id===life.partTimeJobId)?.name}</span>}
                     </div>
                     {currentCourse&&life.uniYearsLeft>0&&<div className="rounded-lg bg-[#f6ebd6] px-2 py-1 text-[10px]"><strong>{currentCourse.name} · {life.uniYearsLeft} thn lagi</strong> · Yuran RM{currentCourse.tuitionPerYear.toLocaleString()}/thn · Keluarga RM{tuitionFunding(life,currentCourse).paidByFamily.toLocaleString()} · Biasiswa RM{tuitionFunding(life,currentCourse).scholarship.toLocaleString()} · Bahagian sendiri RM{tuitionFunding(life,currentCourse).ownFee.toLocaleString()}</div>}
                     {life.educationDebt>0&&<div className="rounded-lg bg-[#fff2db] px-2 py-1 text-[#916b39] font-bold">Baki pinjaman pendidikan: RM {life.educationDebt.toLocaleString()}</div>}
                     {workSub==='part' ? <>
-                      <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] text-[#78634e]"><span>Gaji permainan dianggarkan sebulan; dibayar bila umur naik setahun. Kerja sambilan bermula 16+.</span>
+                      <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] text-[#71685f]"><span>Gaji permainan dianggarkan sebulan; dibayar bila umur naik setahun. Kerja sambilan bermula 16+.</span>
                         <button type="button" disabled={life.age<18||(!life.ownsMotor&&life.stats.money<4200)||life.ride==='motor'} onClick={()=>props.onBuyRide('motor')} className="rounded-lg bg-[#dceaf3] px-2 py-1 font-bold disabled:opacity-40">{life.ownsMotor?'Guna Motosikal':'Beli Motor · RM4,200'}</button>
                       </div>
                       <div className="grid max-h-[220px] grid-cols-2 gap-1.5 overflow-auto sm:grid-cols-3 lg:grid-cols-5">
                         {PART_TIME_JOBS.map(pt=>{
                           const lock=partTimeRequirement(life,pt),active=life.partTimeJobId===pt.id,net=partTimeNetPay(pt);
-                          return <button key={pt.id} type="button" disabled={!!lock&&!active} onClick={()=>props.onSelectPartTime(active?null:pt.id)} title={lock??pt.description} className={`rounded-xl border text-left px-2 py-2 ${active?'border-[#4b9659] bg-[#e3f5e4]':lock?'border-[#e4d3ba] bg-[#f7efe0] opacity-65':'border-[#e4d3ba] bg-[#fff7ec] hover:bg-[#fae9d5]'}`}>
-                            <div className="font-extrabold text-[11px] text-[#33271c]">{pt.name}</div>
+                          return <button key={pt.id} type="button" disabled={!!lock&&!active} onClick={()=>props.onSelectPartTime(active?null:pt.id)} title={lock??pt.description} className={`rounded-xl border text-left px-2 py-2 ${active?'border-[#4b9659] bg-[#e3f5e4]':lock?'border-[#e5d6ca] bg-[#f7f1e8] opacity-65':'border-[#e5d6ca] bg-[#fff7ec] hover:bg-[#fae9d5]'}`}>
+                            <div className="font-extrabold text-[11px] text-[#3e4b3f]">{pt.name}</div>
                             <div className="text-[11px] font-extrabold text-[#287453]">RM {Math.round(net/12).toLocaleString()}/bln bersih</div>
-                            <div className="text-[10px] font-bold text-[#78634e]">RM {net.toLocaleString()}/tahun</div>
-                            {pt.expensesPerYear&&<div className="text-[9px] text-[#78634e]">Kasar RM{pt.payPerYear.toLocaleString()} · Kos RM{pt.expensesPerYear.toLocaleString()}</div>}
-                            <div className={`text-[9px] leading-tight ${lock?'text-[#a94a43] font-bold':'text-[#78634e]'}`}>{active?'Aktif · tekan untuk berhenti':lock??pt.description}</div>
-                            <div className="text-[9px] text-[#78634e]">Stres +{pt.energyCost}/tahun</div>
+                            <div className="text-[10px] font-bold text-[#71685f]">RM {net.toLocaleString()}/tahun</div>
+                            {pt.expensesPerYear&&<div className="text-[9px] text-[#71685f]">Kasar RM{pt.payPerYear.toLocaleString()} · Kos RM{pt.expensesPerYear.toLocaleString()}</div>}
+                            <div className={`text-[9px] leading-tight ${lock?'text-[#a94a43] font-bold':'text-[#71685f]'}`}>{active?'Aktif · tekan untuk berhenti':lock??pt.description}</div>
+                            <div className="text-[9px] text-[#71685f]">Stres +{pt.energyCost}/tahun</div>
                           </button>
                         })}
                       </div>
-                    </> : life.uniYearsLeft>0 ? <span className="text-[#78634e]">Tamatkan pengajian untuk memulakan kerjaya sepenuh masa. Kerja sambilan masih tersedia.</span> : life.age<17 ? (
+                    </> : life.uniYearsLeft>0 ? <span className="text-[#71685f]">Tamatkan pengajian untuk memulakan kerjaya sepenuh masa. Kerja sambilan masih tersedia.</span> : life.age<17 ? (
                       <div className="flex items-center justify-between gap-2"><span>Belajar di Sekolah dan Library (SPM: <strong>{Math.round(life.spmPoints)}</strong>) · umur 17 penentuan Uni!</span><MiniBtn label="Ke Sekolah" accent onClick={()=>props.onWalkTo('landmark','school')}/><MiniBtn label="Ke Library" onClick={()=>props.onWalkTo('landmark','library')}/></div>
                     ) : (
                       <div className="grid max-h-[200px] grid-cols-3 gap-1 overflow-auto sm:grid-cols-6">
                         {JOBS.map(job=>{
                           const unlocked=EDUCATION_RANK[life.educationLevel]>=EDUCATION_RANK[job.minEducation],active=currentJob?.id===job.id;
                           const pay=projectedSalary(life,job);
-                          return <button key={job.id} type="button" disabled={!unlocked||active} onClick={()=>props.onSelectJob(job.id)} className={`flex flex-col rounded-lg border px-2 py-1 text-left ${active?'border-[#4b9659] bg-[#e3f5e4]':unlocked?'border-[#e4d3ba] bg-[#f7efe0]':'opacity-45 border-[#e4d3ba]/40'}`}>
-                            <span className="text-[10px] font-extrabold">{job.title}</span><span className="text-[10px] font-bold text-[#287453]">RM{Math.round(pay/12).toLocaleString()}/bln</span><span className="text-[9px] text-[#78634e]">RM{pay.toLocaleString()}/tahun · {active?'Aktif':unlocked?'Layak':EDUCATION_LABEL_BM[job.minEducation]}</span>
+                          return <button key={job.id} type="button" disabled={!unlocked||active} onClick={()=>props.onSelectJob(job.id)} className={`flex flex-col rounded-lg border px-2 py-1 text-left ${active?'border-[#4b9659] bg-[#e3f5e4]':unlocked?'border-[#e5d6ca] bg-[#f7f1e8]':'opacity-45 border-[#e5d6ca]/40'}`}>
+                            <span className="text-[10px] font-extrabold">{job.title}</span><span className="text-[10px] font-bold text-[#287453]">RM{Math.round(pay/12).toLocaleString()}/bln</span><span className="text-[9px] text-[#71685f]">RM{pay.toLocaleString()}/tahun · {active?'Aktif':unlocked?'Layak':EDUCATION_LABEL_BM[job.minEducation]}</span>
                           </button>;
                         })}
                       </div>
@@ -693,9 +707,8 @@ export function HudOverlay(props: HudOverlayProps) {
                     )}
                   </div>
                 )}
-              </div>
+              </div>}
             </div>
-          )}
         </div>
       </div>
     </div>
@@ -704,12 +717,12 @@ export function HudOverlay(props: HudOverlayProps) {
 
 function StatBar({ label, value, color }: { label: string; value: number; color: string }) {
   return (
-    <div className="flex min-w-[44px] flex-col gap-0.5">
-      <div className="flex justify-between text-[9px] font-bold text-[#6e5a46] tabular-nums">
+    <div className="stat-meter flex min-w-[44px] flex-col gap-0.5">
+      <div className="flex justify-between text-[9px] font-bold text-[#6e6a60] tabular-nums">
         <span>{label}</span>
         <span>{Math.round(value)}</span>
       </div>
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#3d3126]/10">
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#496b59]/10">
         <div className="h-full rounded-full transition-all duration-200" style={{ width: `${Math.max(0, Math.min(100, value))}%`, backgroundColor: color }} />
       </div>
     </div>
@@ -718,9 +731,9 @@ function StatBar({ label, value, color }: { label: string; value: number; color:
 
 function MiniTile({ label, hint, onClick }: { label: string; hint: string; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="flex min-w-[66px] cursor-pointer flex-col items-center rounded-xl border border-[#e4d3ba] bg-[#f7efe0] px-2.5 py-1 text-center hover:border-[#d66a45] hover:bg-[#fff3e0]">
-      <span className="text-[10.5px] font-extrabold text-[#33271c]">{label}</span>
-      <span className="text-[9px] font-semibold text-[#78634e]">{hint}</span>
+    <button type="button" onClick={onClick} className="mini-tile flex min-w-[66px] cursor-pointer flex-col items-center rounded-xl border border-[#e5d6ca] bg-[#f7f1e8] px-2.5 py-1 text-center hover:border-[#b95770] hover:bg-[#fff3e0]">
+      <span className="text-[10.5px] font-extrabold text-[#3e4b3f]">{label}</span>
+      <span className="text-[9px] font-semibold text-[#71685f]">{hint}</span>
     </button>
   );
 }
@@ -730,8 +743,8 @@ function MiniBtn({ label, onClick, accent }: { label: string; onClick: () => voi
     <button
       type="button"
       onClick={onClick}
-      className={`shrink-0 cursor-pointer rounded-lg px-2 py-1 text-[9.5px] font-extrabold whitespace-nowrap active:scale-95 ${
-        accent ? 'bg-[#d46888] text-white shadow-[0_2px_0_#9e405b]' : 'bg-[#ebe0cc] text-[#3d3126] hover:bg-[#e0d2b8]'
+      className={`mini-btn shrink-0 cursor-pointer rounded-lg px-2 py-1 text-[9.5px] font-extrabold whitespace-nowrap active:scale-95 ${
+        accent ? 'bg-[#b95778] text-white shadow-[0_2px_0_#9e405b]' : 'bg-[#f0e8dc] text-[#496b59] hover:bg-[#e0d2b8]'
       }`}
     >
       <Footprints className="mr-0.5 inline h-2.5 w-2.5" />

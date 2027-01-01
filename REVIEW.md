@@ -59,3 +59,9 @@ The version includes a static-assets Wrangler configuration for the existing Wor
 - Family savings are granted once every two years while growing up: ages 9, 11, 13, 15 and 17. Each payment is B40 RM10,000; M40 RM25,000; T20 RM35,000; T1 RM50,000. Starting balances, age-18 gifts, existing smaller young-adult support, work pay, tuition and everything else stay unchanged. A living parent must be present.
 - Boarding-school fast-track grants eligible skipped payments exactly once; there are no large childhood grants after adulthood. Each receipt is logged as a family savings contribution without revealing other brackets to the player.
 - Fictional game amounts, not real household income. Main/live still unchanged.
+
+## V2.6 cozy mobile refresh
+- Original Taman Life title sticker, rose-and-sage palette, friendly welcome screen, large character selectors and clear start action. The neighbourhood retains its geometry and gameplay, with softer tropical grass, warm paving, sky and daylight.
+- Phone and tablet play start with the world visible and six permanent, thumb-friendly navigation tabs. Tap a tab to open its scrollable sheet or tap it again to close; close using the arrow. Time controls remain accessible. Nearby interactions take priority over the open sheet rather than stacking competing panels. Travel cards use icons and larger bus targets.
+- Readable mobile text, wrapping content, large camera controls and safe-area spacing; tap to walk, swipe orbit, pinch zoom and directional pad stay available. Touch devices cap renderer pixel ratio at 1.5 to reduce rendering load; no physical-device performance claim.
+- The pause menu confirms restart or return to title, warning that the current life is not saved. No save/resume or cloud account added. Gameplay, family allowance values and schedules, bus, taxis, bikes, airplane, families, interiors, and sound effects are unchanged. Review build only; no production deployment.

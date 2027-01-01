@@ -21,7 +21,7 @@ export interface WorldTextures {
 export function createWorldTextures(maxAnisotropy: number): WorldTextures {
   // Grass texture (rich tropical sunlit green)
   const [grassC, grassCtx] = makeCanvas(256, 256);
-  grassCtx.fillStyle = '#539441';
+  grassCtx.fillStyle = '#79a764';
   grassCtx.fillRect(0, 0, 256, 256);
   for (let i = 0; i < 2800; i++) {
     const x = Math.random() * 256;
@@ -29,10 +29,10 @@ export function createWorldTextures(maxAnisotropy: number): WorldTextures {
     const shade = Math.random();
     grassCtx.fillStyle =
       shade < 0.35
-        ? 'rgba(62, 118, 48, 0.52)'
+        ? 'rgba(87, 133, 70, 0.24)'
         : shade < 0.7
-          ? 'rgba(98, 166, 72, 0.45)'
-          : 'rgba(132, 188, 86, 0.28)';
+          ? 'rgba(126, 177, 97, 0.25)'
+          : 'rgba(157, 193, 117, 0.20)';
     grassCtx.fillRect(x, y, 2 + Math.random() * 3, 2 + Math.random() * 5);
   }
   const grass = new THREE.CanvasTexture(grassC);
@@ -44,10 +44,10 @@ export function createWorldTextures(maxAnisotropy: number): WorldTextures {
 
   // Asphalt texture
   const [asphC, asphCtx] = makeCanvas(256, 256);
-  asphCtx.fillStyle = '#3f454d';
+  asphCtx.fillStyle = '#69747b';
   asphCtx.fillRect(0, 0, 256, 256);
   for (let i = 0; i < 3200; i++) {
-    const v = 50 + Math.floor(Math.random() * 28);
+    const v = 83 + Math.floor(Math.random() * 22);
     asphCtx.fillStyle = `rgb(${v},${v + 2},${v + 6})`;
     asphCtx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
   }
@@ -60,9 +60,9 @@ export function createWorldTextures(maxAnisotropy: number): WorldTextures {
 
   // Sidewalk paver texture
   const [swC, swCtx] = makeCanvas(256, 256);
-  swCtx.fillStyle = '#cfc5b2';
+  swCtx.fillStyle = '#e1d5c3';
   swCtx.fillRect(0, 0, 256, 256);
-  swCtx.strokeStyle = 'rgba(105, 95, 80, 0.38)';
+  swCtx.strokeStyle = 'rgba(131, 114, 98, 0.19)';
   swCtx.lineWidth = 3;
   for (let y = 0; y < 256; y += 64) {
     swCtx.beginPath();

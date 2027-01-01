@@ -27,7 +27,7 @@ const KIND_ACCENT: Record<ActiveEvent['kind'], string> = {
 };
 
 export function EventModal({ event, age, onChoose }: EventModalProps) {
-  const accent = KIND_ACCENT[event.kind] ?? '#c96240';
+  const accent = KIND_ACCENT[event.kind] ?? '#ad526b';
 
   return (
     <div
@@ -38,7 +38,7 @@ export function EventModal({ event, age, onChoose }: EventModalProps) {
     >
       <div
         key={event.id}
-        className="game-modal-panel animate-pop-in w-full max-w-2xl rounded-[28px] border-2 border-[#e3d2b8] bg-[#fffaf0] p-6 text-[#382c21] shadow-[0_24px_60px_rgba(32,24,18,0.32)]"
+        className="game-modal-panel animate-pop-in w-full max-w-2xl rounded-[28px] border-2 border-[#e5d6ca] bg-[#fffaf5] p-6 text-[#382c21] shadow-[0_24px_60px_rgba(32,24,18,0.32)]"
       >
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -50,17 +50,17 @@ export function EventModal({ event, age, onChoose }: EventModalProps) {
               {event.chapter || 'Detik Kehidupan'}
             </span>
             {event.subtitle && (
-              <span className="text-xs font-semibold text-[#78634e]">{event.subtitle}</span>
+              <span className="text-xs font-semibold text-[#71685f]">{event.subtitle}</span>
             )}
           </div>
-          <span className="rounded-xl bg-[#efe3cf] px-2.5 py-1 text-xs font-extrabold text-[#524030] tabular-nums">
+          <span className="rounded-xl bg-[#f1e8e2] px-2.5 py-1 text-xs font-extrabold text-[#536858] tabular-nums">
             Umur {age}
           </span>
         </div>
 
         <h2
           id="event-modal-title"
-          className="font-display text-2xl leading-tight font-extrabold text-[#33271c]"
+          className="font-display text-2xl leading-tight font-extrabold text-[#3e4b3f]"
           style={{ textWrap: 'balance' }}
         >
           {event.title}
@@ -77,11 +77,11 @@ export function EventModal({ event, age, onChoose }: EventModalProps) {
               key={opt.id}
               type="button"
               onClick={() => onChoose(opt.id)}
-              className={`animate-card-deal card-delay-${Math.min(3, idx)} group flex min-h-[104px] w-full cursor-pointer flex-col justify-between rounded-2xl border-2 border-[#e4d3ba] bg-[#f7efe0] p-4 text-left transition-all hover:-translate-y-1 hover:border-[#d66a45] hover:bg-[#fff4e3] hover:shadow-[0_8px_18px_rgba(140,80,35,0.12)] active:translate-y-0 focus-visible:ring-2 focus-visible:ring-[#d66a45] focus-visible:outline-none`}
+              className={`animate-card-deal card-delay-${Math.min(3, idx)} group flex min-h-[104px] w-full cursor-pointer flex-col justify-between rounded-2xl border-2 border-[#e5d6ca] bg-[#f7f1e8] p-4 text-left transition-all hover:-translate-y-1 hover:border-[#b95770] hover:bg-[#fff4e3] hover:shadow-[0_8px_18px_rgba(140,80,35,0.12)] active:translate-y-0 focus-visible:ring-2 focus-visible:ring-[#b95770] focus-visible:outline-none`}
             >
               <div>
                 <div className="flex items-start justify-between gap-2">
-                  <span className="text-sm font-extrabold text-[#33271c] group-hover:text-[#b54c28]">
+                  <span className="text-sm font-extrabold text-[#3e4b3f] group-hover:text-[#b54c28]">
                     {opt.label}
                   </span>
                   <Sparkles
@@ -96,7 +96,7 @@ export function EventModal({ event, age, onChoose }: EventModalProps) {
                 )}
               </div>
               <div className="mt-3 flex justify-end">
-                <span className="rounded-lg bg-[#fffaf0] px-2.5 py-1 text-[11px] font-bold text-[#524030] tabular-nums">
+                <span className="rounded-lg bg-[#fffaf5] px-2.5 py-1 text-[11px] font-bold text-[#536858] tabular-nums">
                   {opt.hint}
                 </span>
               </div>

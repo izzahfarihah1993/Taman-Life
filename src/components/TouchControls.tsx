@@ -9,10 +9,10 @@ interface Props{
 }
 export function TouchControls({onRotate,onZoom,onReset,onMove}:Props){
  const [showPad,setShowPad]=useState(false);
- const btn='touch-camera-button flex items-center justify-center rounded-xl border border-[#e4d3ba] bg-[#fffaf0]/95 font-bold text-[#4a392a] shadow-sm active:bg-[#ead9c3]';
+ const btn='touch-camera-button flex items-center justify-center rounded-xl border border-[#e5d6ca] bg-[#fffaf5]/95 font-bold text-[#4a392a] shadow-sm active:bg-[#ead9c3]';
  const dirs=[['up','Jalan ke depan',ArrowUp,'col-start-2 row-start-1'],['left','Jalan ke kiri',ArrowLeft,'col-start-1 row-start-2'],['down','Jalan ke belakang',ArrowDown,'col-start-2 row-start-2'],['right','Jalan ke kanan',ArrowRight,'col-start-3 row-start-2']] as const;
  return <div className="touch-world-controls pointer-events-none">
-   <div className="touch-camera-group pointer-events-auto" role="group" aria-label="Kawalan kamera sentuh">
+   <div className="touch-camera-group cozy-panel pointer-events-auto" role="group" aria-label="Kawalan kamera sentuh">
     <button type="button" className={btn} aria-label="Pusing kamera kiri" title="Pusing kiri" onClick={()=>onRotate(-1)}><RotateCcw size={19}/></button>
     <button type="button" className={btn} aria-label="Pusing kamera kanan" title="Pusing kanan" onClick={()=>onRotate(1)}><RotateCw size={19}/></button>
     <button type="button" className={btn} aria-label="Zoom dekat" title="Zoom dekat" onClick={()=>onZoom(-1)}><Plus size={19}/></button>

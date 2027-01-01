@@ -95,7 +95,7 @@ export function ProximityCardMenu(props: ProximityCardMenuProps) {
 
   let headerTitle = target.label;
   let headerSub = 'Anda berada berhampiran';
-  let headerColor = '#c96240';
+  let headerColor = '#ad526b';
   let cards: CardItem[] = [];
 
   if (target.kind === 'pet') {
@@ -103,9 +103,9 @@ export function ProximityCardMenu(props: ProximityCardMenuProps) {
     if (!pet) return null;
     headerTitle = pet.name;
     headerSub = `${pet.species === 'cat' ? 'Kucing' : 'Anjing'} · ${PET_PERSONALITY_BM[pet.personality]} · ${pet.adopted ? 'Di Rumah' : `Mesra ${pet.affection}%`}`;
-    headerColor = '#d46888';
+    headerColor = '#b95778';
     cards = [
-      { id: 'pet', title: 'Belai Lembut', desc: `Usap kepala ${pet.name} hingga mendengkur.`, hint: '+22% Mesra', icon: PawPrint, iconColor: '#d46888', onClick: () => props.onPet(pet.id) },
+      { id: 'pet', title: 'Belai Lembut', desc: `Usap kepala ${pet.name} hingga mendengkur.`, hint: '+22% Mesra', icon: PawPrint, iconColor: '#b95778', onClick: () => props.onPet(pet.id) },
       { id: 'feed', title: 'Bagi Snek', desc: `Suapkan snek kegemaran ${pet.name}.`, hint: 'RM 25 · +30%', icon: Utensils, iconColor: '#e08b3e', disabled: life.stats.money < 25, onClick: () => props.onFeedPet(pet.id) },
       { id: 'play', title: 'Main Bersama', desc: 'Kejar-kejar ceria di tepi laman.', hint: '+18% · +10 Ceria', icon: Sparkles, iconColor: '#4c9e74', onClick: () => props.onPlayPet(pet.id) },
       {
@@ -130,7 +130,7 @@ export function ProximityCardMenu(props: ProximityCardMenuProps) {
       { id: 'feed', title: 'Bagi Rumput Segar', desc: 'Beri makan rumput hijau di kandang.', hint: 'RM 15 · +18%', icon: Sprout, iconColor: '#4b9659', disabled: life.stats.money < 15, onClick: () => props.onFarmAction(a.id, 'feed') },
       { id: 'milk', title: 'Perah & Jual Susu', desc: `Jana pendapatan sampingan daripada ${a.name}.`, hint: a.species === 'cow' ? '+RM 85' : '+RM 65', accent: true, icon: Utensils, iconColor: '#d99e2b', onClick: () => props.onFarmAction(a.id, 'milk') },
       { id: 'pet', title: 'Belai Lembut', desc: 'Tenangkan minda di padang kampung.', hint: '+6 Ceria · -5 Stres', icon: HandHeart, iconColor: '#c97a4b', onClick: () => props.onFarmAction(a.id, 'pet') },
-      { id: 'info', title: 'Suasana Kampung', desc: 'Lembu & kambing dijaga bersama warga taman.', hint: `Diberi makan ${a.fedCount}×`, disabled: true, icon: Sparkles, iconColor: '#78634e', onClick: () => {} },
+      { id: 'info', title: 'Suasana Kampung', desc: 'Lembu & kambing dijaga bersama warga taman.', hint: `Diberi makan ${a.fedCount}×`, disabled: true, icon: Sparkles, iconColor: '#71685f', onClick: () => {} },
     ];
   } else if (target.kind === 'family') {
     const f = life.family.find((x) => x.id === target.id);
@@ -185,7 +185,7 @@ export function ProximityCardMenu(props: ProximityCardMenuProps) {
         hint: isPotentialMatch(life,n) ? '+8% Cinta' : '+Hubungan',
         disabled: isPotentialMatch(life,n) && n.relationship < 25,
         icon: Heart,
-        iconColor: '#d46888',
+        iconColor: '#b95778',
         onClick: () => props.onNeighbourAction(n.id, isPotentialMatch(life,n) ? 'flirt' : 'talk'),
       },
     ];
@@ -347,23 +347,23 @@ export function ProximityCardMenu(props: ProximityCardMenuProps) {
   return (
     <div
       key={`${target.kind}-${target.id}`}
-      className="taman-proximity animate-pop-in pointer-events-auto mx-auto w-full max-w-[520px] rounded-[22px] border-2 border-[#e0ccb0] bg-[#fffaf0]/97 p-2.5 shadow-[0_12px_30px_rgba(40,28,16,0.22)] sm:mx-0 sm:mr-2 sm:self-end"
+      className="taman-proximity animate-pop-in pointer-events-auto mx-auto w-full max-w-[520px] rounded-[22px] border-2 border-[#e0ccb0] bg-[#fffaf5]/97 p-2.5 shadow-[0_12px_30px_rgba(40,28,16,0.22)] sm:mx-0 sm:mr-2 sm:self-end"
       role="dialog"
       aria-label={`Interaksi ${headerTitle}`}
     >
-      <div className="mb-1.5 flex items-center justify-between gap-2 px-1">
+      <div className="proximity-heading mb-1.5 flex items-center justify-between gap-2 px-1">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: headerColor }} aria-hidden="true" />
-            <h3 className="truncate font-display text-sm font-extrabold text-[#33271c]">{headerTitle}</h3>
+            <h3 className="font-display text-sm font-extrabold text-[#3e4b3f]">{headerTitle}</h3>
           </div>
-          <p className="truncate text-[10.5px] font-semibold text-[#78634e]">{headerSub}</p>
+          <p className="text-[10.5px] font-semibold text-[#71685f]">{headerSub}</p>
         </div>
         <button
           type="button"
           onClick={props.onClose}
           aria-label="Tutup menu interaksi"
-          className="flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#e3d2b8] bg-[#f7efe0] text-[#5c4938] hover:bg-[#efe1ca]"
+          className="flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#e5d6ca] bg-[#f7f1e8] text-[#526357] hover:bg-[#efe1ca]"
         >
           <X className="h-3.5 w-3.5" />
         </button>
@@ -384,21 +384,21 @@ export function ProximityCardMenu(props: ProximityCardMenuProps) {
                   : card.danger
                     ? 'border-[#cf6969] bg-[#fdf0f0] hover:border-[#a83232] hover:bg-[#fae2e2]'
                     : card.accent
-                      ? 'border-[#d46888] bg-[#fdf0f4] hover:border-[#b8466a] hover:bg-[#fce6ed]'
-                      : 'border-[#e4d3ba] bg-[#f7efe0] hover:border-[#d66a45] hover:bg-[#fff3e0]'
+                      ? 'border-[#b95778] bg-[#fdf0f4] hover:border-[#b8466a] hover:bg-[#fce6ed]'
+                      : 'border-[#e5d6ca] bg-[#f7f1e8] hover:border-[#b95770] hover:bg-[#fff3e0]'
               }`}
             >
               <div className="flex items-start gap-2">
-                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#fffaf0] shadow-sm" style={{ color: card.iconColor }}>
+                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#fffaf5] shadow-sm" style={{ color: card.iconColor }}>
                   <Icon className="h-3.5 w-3.5" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-[11.5px] font-extrabold leading-tight text-[#33271c]">{card.title}</div>
-                  <p className="mt-0.5 line-clamp-1 text-[10px] leading-snug text-[#665340]">{card.desc}</p>
+                  <div className="text-[11.5px] font-extrabold leading-tight text-[#3e4b3f]">{card.title}</div>
+                  <p className="mt-0.5 text-[10px] leading-snug text-[#665340]">{card.desc}</p>
                 </div>
               </div>
               <div className="mt-1 flex justify-end">
-                <span className="rounded-md bg-[#fffaf0] px-1.5 py-0.5 text-[9.5px] font-bold text-[#524030] tabular-nums">{card.hint}</span>
+                <span className="rounded-md bg-[#fffaf5] px-1.5 py-0.5 text-[9.5px] font-bold text-[#536858] tabular-nums">{card.hint}</span>
               </div>
             </button>
           );

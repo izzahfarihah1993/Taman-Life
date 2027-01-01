@@ -201,7 +201,7 @@ export default function App() {
       setTimeSpeed(0);
       setActiveTab('life');
       setJodohRequest(0);setMemorialRequest(0);
-      setDockOpen(!(window.matchMedia('(pointer: coarse)').matches&&window.innerWidth>window.innerHeight&&window.innerHeight<=520));
+      setDockOpen(!window.matchMedia('(max-width: 620px), (pointer: coarse)').matches);
       setMenuOpen(false);
       setNearby(null);
       setPhase('playing');
@@ -327,6 +327,7 @@ export default function App() {
           onSetTab={(t) => {
             sound.playClick();
             setActiveTab(t);
+            setMenuOpen(false);
             setDockOpen(true);
           }}
           onToggleDock={() => {

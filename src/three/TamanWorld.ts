@@ -251,7 +251,7 @@ export class TamanWorld {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 0.96;
     this.renderer.setPixelRatio(
-      this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2),
+      this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, window.matchMedia('(pointer: coarse)').matches ? 1.5 : 2),
     );
     this.renderer.shadowMap.enabled = !this.isSoftwareGl;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -264,8 +264,8 @@ export class TamanWorld {
     container.appendChild(this.renderer.domElement);
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color('#a6d4eb');
-    this.scene.fog = new THREE.Fog('#b8dcf0', 48, 118);
+    this.scene.background = new THREE.Color('#c2e3ed');
+    this.scene.fog = new THREE.Fog('#c8e5e7', 48, 118);
 
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -319,11 +319,11 @@ export class TamanWorld {
   }
 
   private setupLighting(): void {
-    const hemi = new THREE.HemisphereLight('#a8daf7', '#4d7338', 0.56);
+    const hemi = new THREE.HemisphereLight('#d1eaf3', '#829c60', 0.66);
     hemi.position.set(0, 40, 0);
     this.scene.add(hemi);
 
-    const sun = new THREE.DirectionalLight('#ffebbd', 1.32);
+    const sun = new THREE.DirectionalLight('#fff0ce', 1.22);
     sun.position.set(22, 34, 18);
     sun.castShadow = !this.isSoftwareGl;
     sun.shadow.mapSize.width = 1024;
