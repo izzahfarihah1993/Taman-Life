@@ -40,20 +40,20 @@ export function EventModal({ event, age, onChoose }: EventModalProps) {
         key={event.id}
         className="game-modal-panel animate-pop-in w-full max-w-2xl rounded-[28px] border-2 border-[#e5d6ca] bg-[#fffaf5] p-6 text-[#382c21] shadow-[0_24px_60px_rgba(32,24,18,0.32)]"
       >
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+        <div className="event-heading mb-2 flex flex-wrap items-center justify-between gap-2">
+          <div className="event-chapter flex flex-wrap items-center gap-2">
             <span
               className="inline-flex items-center gap-1 rounded-xl bg-[#f5ebd9] px-2.5 py-1 text-[11px] font-extrabold tracking-wide"
               style={{ color: accent }}
             >
-              <BookOpen className="h-3.5 w-3.5" />
+              <BookOpen className="h-3.5 w-3.5 shrink-0" />
               {event.chapter || 'Detik Kehidupan'}
             </span>
             {event.subtitle && (
               <span className="text-xs font-semibold text-[#71685f]">{event.subtitle}</span>
             )}
           </div>
-          <span className="rounded-xl bg-[#f1e8e2] px-2.5 py-1 text-xs font-extrabold text-[#536858] tabular-nums">
+          <span className="event-age rounded-xl bg-[#f1e8e2] px-2.5 py-1 text-xs font-extrabold text-[#536858] tabular-nums">
             Umur {age}
           </span>
         </div>

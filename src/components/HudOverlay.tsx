@@ -200,7 +200,7 @@ export function HudOverlay(props: HudOverlayProps) {
             <span className="text-[10px] font-bold tracking-wider text-[#71685f] uppercase">thn</span>
             <span className="hud-balance-separator" aria-hidden="true"/>
             <Wallet size={15} className="text-[#547d66]" aria-hidden="true"/>
-            <span className="font-display text-base leading-none font-extrabold text-[#2f7a56] tabular-nums">
+            <span className="balance-value font-display text-base leading-none font-extrabold text-[#2f7a56] tabular-nums">
               RM {Math.round(life.stats.money).toLocaleString()}
             </span>
             {life.isThief && (
@@ -445,10 +445,10 @@ export function HudOverlay(props: HudOverlayProps) {
                     {peopleSub === 'active' && focusNeighbour && (
                       <div className="grid grid-cols-1 gap-2 md:grid-cols-[1.15fr_1.65fr]">
                         {/* KAD UTAMA: Siapa yang tengah borak / fokus! */}
-                        <div className="flex items-center justify-between gap-2 rounded-xl border-2 border-[#b95778] bg-[#fdf0f4] px-3 py-2">
+                        <div className="focus-person-card flex items-center justify-between gap-2 rounded-xl border-2 border-[#b95778] bg-[#fdf0f4] px-3 py-2">
                           <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-1.5">
-                              <span className="truncate text-xs font-extrabold text-[#3e4b3f]">{focusNeighbour.name}</span>
+                            <div className="person-name-line flex flex-wrap items-center gap-1.5">
+                              <span className="text-xs font-extrabold text-[#3e4b3f]">{focusNeighbour.name}</span>
                               <span className="rounded bg-white px-1.5 py-0.5 text-[9px] font-bold text-[#71685f]">{focusNeighbour.age}t</span>
                               {focusNeighbour.dating && <span className="rounded bg-[#d4456c] px-1.5 py-0.5 text-[9px] font-extrabold text-white">BERCINTA</span>}
                               {focusNeighbour.isLdr && <span className="rounded bg-[#4c79a6] px-1.5 py-0.5 text-[9px] font-extrabold text-white">LDR</span>}
@@ -459,7 +459,7 @@ export function HudOverlay(props: HudOverlayProps) {
                               <StatBar label="Cinta" value={focusNeighbour.romance} color="#b95778" />
                             </div>
                           </div>
-                          <div className="flex shrink-0 flex-col gap-1">
+                          <div className="focus-person-actions flex shrink-0 flex-col gap-1">
                             <MiniBtn
                               label={isNear('neighbour', focusNeighbour.id) ? 'Buka Kad' : 'Pergi'}
                               accent={isNear('neighbour', focusNeighbour.id)}
@@ -480,7 +480,7 @@ export function HudOverlay(props: HudOverlayProps) {
                         </div>
 
                         <div className="min-w-0">
-                          <div className="mb-1 flex flex-wrap items-center gap-1 text-[10px]">
+                          <div className="resident-search mb-1 flex flex-wrap items-center gap-1 text-[10px]">
                             <strong>{life.neighbours.filter(n=>!n.onlineOnly&&n.alive!==false).length} Penduduk</strong>
                             <input aria-label="Cari penduduk" placeholder="Cari nama…" value={peopleSearch} onChange={e=>setPeopleSearch(e.target.value)} className="min-w-0 flex-1 rounded border border-[#e5d6ca] bg-white px-1.5 py-1"/>
                             <button type="button" aria-pressed={singlesOnly} onClick={()=>setSinglesOnly(v=>!v)} className={`rounded px-2 py-1 font-bold ${singlesOnly?'bg-[#b95778] text-white':'bg-[#efe1ca] text-[#526357]'}`}>Bujang</button>
@@ -513,15 +513,15 @@ export function HudOverlay(props: HudOverlayProps) {
                       <MatchCatalogue key={props.jodohRequest} life={life} onConnect={props.onConnectCatalogue} onMeetOnline={props.onMeetOnline} onAction={props.onNeighbourAction} onDate={props.onStartDating} onPropose={props.onPropose} onBreakup={props.onEndDating}/>
                     )}
                     {peopleSub === 'family' && (
-                      <div className="grid max-h-[310px] grid-cols-2 gap-1.5 overflow-y-auto sm:grid-cols-4">
+                      <div className="family-list grid max-h-[310px] grid-cols-2 gap-1.5 overflow-y-auto sm:grid-cols-4">
                         {life.age>=18&&life.spouses.length<maxSpouses&&<button type="button" className="col-span-full rounded-xl bg-[#b95778] px-3 py-2 text-xs font-extrabold text-white" onClick={()=>setPeopleSub('online')}>💗 Cari Jodoh{life.exes.length?' Baru':''}</button>}
                         <div className="col-span-full rounded-lg bg-[#f7f1e8] p-2 text-[11px] font-bold text-[#526357]">{maritalStatus(life)} · Anak {life.children.length}/7 {life.pregnancy?' · Menanti kelahiran tahun hadapan':''}</div>
-                        {life.widowed.map(sp=><div key={sp.id} className="flex items-center gap-2 rounded-xl border border-[#e5d6ca] bg-[#eee9e1] px-2 py-1.5"><PersonPortrait person={sp} size={36}/><div><strong>{sp.name}</strong><div className="text-[10px] text-[#71685f]">Dalam kenangan · Meninggal dunia</div></div></div>)}
+                        {life.widowed.map(sp=><div key={sp.id} className="family-entry portrait-row flex items-center gap-2 rounded-xl border border-[#e5d6ca] bg-[#eee9e1] px-2 py-1.5"><PersonPortrait person={sp} size={36}/><div><strong>{sp.name}</strong><div className="text-[10px] text-[#71685f]">Dalam kenangan · Meninggal dunia</div></div></div>)}
                         {life.spouses.map(sp=>(
-                          <div key={sp.id} className="col-span-2 rounded-xl border-2 border-[#b95778] bg-[#fdf0f4] px-2 py-1.5">
-                            <div className="flex items-center gap-2"><PersonPortrait person={sp} size={44}/><div><div className="font-extrabold text-[#5a3542]">{life.gender==='guy'?'Isteri':'Suami'} · {sp.name} · {sp.age}t</div>
+                          <div key={sp.id} className="spouse-entry col-span-2 rounded-xl border-2 border-[#b95778] bg-[#fdf0f4] px-2 py-1.5">
+                            <div className="portrait-row"><PersonPortrait person={sp} size={44}/><div className="portrait-copy"><div className="font-extrabold text-[#5a3542]">{life.gender==='guy'?'Isteri':'Suami'} · {sp.name} · {sp.age}t</div>
                             <div className="text-[10px] text-[#71685f]">Tinggal bersama · {PERSONALITY_BM[sp.personality]} · {sp.affection}% kasih sayang · {sp.trust}% percaya</div></div></div>
-                            <div className="mt-1 flex flex-wrap gap-1">
+                            <div className="action-row mt-1 flex flex-wrap gap-1">
                               {sp.neighbourId&&<MiniBtn label="Jumpa pasangan" onClick={()=>props.onWalkTo('neighbour',sp.neighbourId!)} />}
                               <MiniBtn label="Luang Masa" accent onClick={()=>props.onQualityTime(sp.id)} />
                               <button type="button" title={babyRequirement(life,sp.id)??'Cuba menimang cahaya mata'} disabled={!!babyRequirement(life,sp.id)} className="rounded-lg bg-[#b95778] px-2 py-1 text-[10px] font-extrabold text-white disabled:opacity-40" onClick={()=>props.onHaveChild(sp.id)}>Cuba Dapat Anak</button>
@@ -531,19 +531,19 @@ export function HudOverlay(props: HudOverlayProps) {
                           </div>
                         ))}
                         {life.children.map(c=>(
-                          <div key={c.id} className="rounded-xl border border-[#e5d6ca] bg-[#fff7ec] px-2 py-1.5">
-                            <div className="flex items-center gap-1.5"><PersonPortrait person={c} size={34}/><div><div className="font-extrabold text-[#3e4b3f]">{c.name} · {c.age}t</div>
+                          <div key={c.id} className="child-entry rounded-xl border border-[#e5d6ca] bg-[#fff7ec] px-2 py-1.5">
+                            <div className="portrait-row"><PersonPortrait person={c} size={34}/><div className="portrait-copy"><div className="font-extrabold text-[#3e4b3f]">{c.name} · {c.age}t</div>
                             <div className="text-[10px] text-[#71685f]">{c.alive===false?'Dalam kenangan':c.adoptedOut?'Dijaga keluarga angkat':c.movedOut?'Keluarga sendiri · '+c.partnerName:c.age===0?'👶 Didukung penjaga':c.age<4?'🍼 Dalam stroller':'🚶 Berjalan sendiri'}</div></div></div>
                             {c.alive!==false&&!c.movedOut&&c.age<=1&&<button type="button" className="mt-1 rounded border border-[#d5c4b0] px-1 py-0.5 text-[9px] font-bold" onClick={()=>{if(window.confirm('Dalam permainan, serahkan penjagaan '+c.name+' kepada keluarga angkat? Rekod keluarga akan kekal.'))props.onAdoptOut(c.id);}}>Keluarga Angkat</button>}
                             {c.alive!==false&&!c.movedOut&&c.age>=21&&<button type="button" className="mt-1 rounded bg-[#b95778] px-1.5 py-1 text-[10px] font-bold text-white" onClick={()=>setChildMatch(childMatch===c.id?null:c.id)}>Bantu Anak Cari Jodoh</button>}
-                            {childMatch===c.id&&!c.movedOut&&c.alive!==false&&adultChildMatches(life,c).map(p=><button key={p.id} type="button" onClick={()=>{props.onMarryChild(c.id,p.id);setChildMatch(null);}} className="mt-1 flex w-full items-center gap-1 rounded bg-[#fff1e8] p-1 text-left text-[9px] font-bold"><PersonPortrait person={p} size={26}/>{p.name} · {p.age}t</button>)}
+                            {childMatch===c.id&&!c.movedOut&&c.alive!==false&&adultChildMatches(life,c).map(p=><button key={p.id} type="button" onClick={()=>{props.onMarryChild(c.id,p.id);setChildMatch(null);}} className="portrait-row mt-1 flex w-full items-center gap-1 rounded bg-[#fff1e8] p-1 text-left text-[9px] font-bold"><PersonPortrait person={p} size={26}/>{p.name} · {p.age}t</button>)}
                           </div>
                         ))}
                         {life.family.map((f) => (
-                          <div key={f.id} className="flex items-center justify-between gap-1.5 rounded-xl border border-[#e5d6ca] bg-[#f7f1e8] px-2 py-1.5">
+                          <div key={f.id} className="family-entry detail-action-row flex items-center justify-between gap-1.5 rounded-xl border border-[#e5d6ca] bg-[#f7f1e8] px-2 py-1.5">
                             <div className="min-w-0">
-                              <div className="truncate text-[10.5px] font-extrabold text-[#3e4b3f]">{RELATION_LABEL_BM[f.relation]} · {f.name}</div>
-                              <div className="truncate text-[9.5px] text-[#6e6a60]">{f.alive?f.jobLabel+' · '+f.age+'t · '+f.bond+'%':'Meninggal dunia · '+f.age+'t'}</div>
+                              <div className="text-[10.5px] font-extrabold text-[#3e4b3f]">{RELATION_LABEL_BM[f.relation]} · {f.name}</div>
+                              <div className="text-[9.5px] text-[#6e6a60]">{f.alive?f.jobLabel+' · '+f.age+'t · '+f.bond+'%':'Meninggal dunia · '+f.age+'t'}</div>
                             </div>
                             {f.alive&&<MiniBtn label="Pergi" onClick={() => props.onWalkTo('family', f.id)} />}
                           </div>
@@ -552,7 +552,7 @@ export function HudOverlay(props: HudOverlayProps) {
                     )}
 
                     {peopleSub==='memorial'&&<div className="rounded-xl border border-[#d5daca] bg-[#f3f5ea] p-2">
-                      <div className="flex items-center justify-between"><strong>🌿 Taman Kenangan · {life.memorials.length}</strong><MiniBtn label="Ziarah" onClick={()=>props.onWalkTo('landmark','cemetery')}/></div>
+                      <div className="detail-action-row flex items-center justify-between"><strong>🌿 Taman Kenangan · {life.memorials.length}</strong><MiniBtn label="Ziarah" onClick={()=>props.onWalkTo('landmark','cemetery')}/></div>
                       <div className="max-h-[180px] overflow-y-auto text-[10px]">{life.memorials.length===0?'Belum ada rekod pemergian.':life.memorials.slice().reverse().map(m=><div key={m.id} className="my-1 rounded bg-[#fffaf5] px-2 py-1"><strong>{m.name}</strong> · {m.relation} · {m.infant?'Si kecil':m.age+' tahun'} · {m.cause} · Tahun hidup {m.year}</div>)}</div>
                     </div>}
                     {peopleSub === 'log' && (
@@ -564,7 +564,7 @@ export function HudOverlay(props: HudOverlayProps) {
                         </div>
                         <div className="flex flex-col gap-0.5 text-[10px]">
                           {life.log.slice(0, 3).map((e, i) => (
-                            <div key={i} className="truncate"><strong>{e.age}t</strong> {e.text}</div>
+                            <div key={i} className="diary-entry"><strong>{e.age}t</strong> {e.text}</div>
                           ))}
                         </div>
                       </div>
@@ -573,14 +573,14 @@ export function HudOverlay(props: HudOverlayProps) {
                 )}
 
                 {normalizedTab === 'places' && (
-                  <div className="grid grid-cols-4 gap-1 sm:grid-cols-7">
+                  <div className="place-list grid grid-cols-4 gap-1 sm:grid-cols-7">
                     {LANDMARK_LIST.filter((l) => l.id !== 'house' && l.id !== 'garden' && l.id !== 'car').map((lm) => {
                       const isBus = BUS_DESTINATIONS.includes(lm.id);
                       const PlaceIcon=({school:GraduationCap,library:BookOpen,hospital:Stethoscope,bus_stand:Bus,shop:Store,stall:Utensils,farm:PawPrint,cemetery:Sprout,court:Building2} as Record<string,typeof Bus>)[lm.id]??MapPin;
                       return (
                         <div key={lm.id} className="place-card flex flex-col justify-between gap-1 rounded-xl border border-[#e5d6ca] bg-[#f7f1e8] p-1.5">
                           <span className="place-name flex items-center gap-1.5 text-[10px] font-extrabold text-[#3e4b3f]"><PlaceIcon size={16} className="shrink-0 text-[#52775f]"/>{lm.shortName}</span>
-                          <div className="flex gap-1">
+                          <div className="place-actions flex gap-1">
                             <button type="button" onClick={() => props.onWalkTo('landmark', lm.id)} className="flex-1 cursor-pointer rounded bg-[#f0e8dc] py-0.5 text-[9px] font-bold text-[#496b59]">
                               Jalan
                             </button>
@@ -629,13 +629,13 @@ export function HudOverlay(props: HudOverlayProps) {
                 )}
 
                 {normalizedTab === 'home' && (
-                  <div className="grid grid-cols-2 gap-2">
-                    <div className="flex items-center justify-between gap-2 rounded-xl border border-[#e5d6ca] bg-[#f7f1e8] px-3 py-2">
+                  <div className="home-list grid grid-cols-2 gap-2">
+                    <div className="home-entry detail-action-row flex items-center justify-between gap-2 rounded-xl border border-[#e5d6ca] bg-[#f7f1e8] px-3 py-2">
                       <div className="min-w-0">
-                        <div className="truncate font-extrabold text-[#3e4b3f]">{HOUSES[life.houseTier].name}</div>
+                        <div className="font-extrabold text-[#3e4b3f]">{HOUSES[life.houseTier].name}</div>
                         <div className="text-[10px] text-[#6e6a60]">{HOUSES[life.houseTier].plots} batas kebun · Masuk 3D / Naik taraf</div>
                       </div>
-                      <div className="flex shrink-0 gap-1">
+                      <div className="action-row flex shrink-0 gap-1">
                         <MiniBtn
                           label="Masuk"
                           accent
@@ -644,9 +644,9 @@ export function HudOverlay(props: HudOverlayProps) {
                         <MiniBtn label={isNear('house', 'house') ? 'Buka' : 'Pergi'} onClick={() => isNear('house', 'house') ? props.onOpenNearbyMenu() : props.onWalkTo('house', 'house')} />
                       </div>
                     </div>
-                    <div className="flex items-center justify-between gap-2 rounded-xl border border-[#e5d6ca] bg-[#f7f1e8] px-3 py-2">
+                    <div className="home-entry detail-action-row flex items-center justify-between gap-2 rounded-xl border border-[#e5d6ca] bg-[#f7f1e8] px-3 py-2">
                       <div className="min-w-0">
-                        <div className="truncate font-extrabold text-[#3e4b3f]">{CARS[life.carTier].name} · {RIDES.find((r) => r.id === life.ride)?.name}</div>
+                        <div className="font-extrabold text-[#3e4b3f]">{CARS[life.carTier].name} · {RIDES.find((r) => r.id === life.ride)?.name}</div>
                         <div className="text-[10px] text-[#6e6a60]">{life.carTier === 0 ? 'Belum ada kereta' : 'Kereta keluarga'} · {life.ownsMotor?'Ada motosikal':'Tiada motosikal'}</div>
                       </div>
                       <MiniBtn label={isNear('car', 'car') ? 'Buka' : 'Pergi'} accent={isNear('car', 'car')} onClick={() => isNear('car', 'car') ? props.onOpenNearbyMenu() : props.onWalkTo('car', 'car')} />
@@ -657,7 +657,7 @@ export function HudOverlay(props: HudOverlayProps) {
                 {normalizedTab === 'work' && (
                   <div className="flex flex-col gap-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex gap-1">
+                      <div className="work-switch flex gap-1">
                         <button type="button" onClick={()=>setWorkSub('part')} className={`rounded-xl px-3 py-1.5 font-extrabold ${workSub==='part'?'bg-[#496b59] text-white':'bg-[#f1e8e2]'}`}>Kerja Sambilan</button>
                         <button type="button" onClick={()=>setWorkSub('career')} className={`rounded-xl px-3 py-1.5 font-extrabold ${workSub==='career'?'bg-[#496b59] text-white':'bg-[#f1e8e2]'}`}>Pelajaran & Kerjaya</button>
                       </div>
@@ -669,7 +669,7 @@ export function HudOverlay(props: HudOverlayProps) {
                       <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] text-[#71685f]"><span>Gaji permainan dianggarkan sebulan; dibayar bila umur naik setahun. Kerja sambilan bermula 16+.</span>
                         <button type="button" disabled={life.age<18||(!life.ownsMotor&&life.stats.money<4200)||life.ride==='motor'} onClick={()=>props.onBuyRide('motor')} className="rounded-lg bg-[#dceaf3] px-2 py-1 font-bold disabled:opacity-40">{life.ownsMotor?'Guna Motosikal':'Beli Motor · RM4,200'}</button>
                       </div>
-                      <div className="grid max-h-[220px] grid-cols-2 gap-1.5 overflow-auto sm:grid-cols-3 lg:grid-cols-5">
+                      <div className="job-list grid max-h-[220px] grid-cols-2 gap-1.5 overflow-auto sm:grid-cols-3 lg:grid-cols-5">
                         {PART_TIME_JOBS.map(pt=>{
                           const lock=partTimeRequirement(life,pt),active=life.partTimeJobId===pt.id,net=partTimeNetPay(pt);
                           return <button key={pt.id} type="button" disabled={!!lock&&!active} onClick={()=>props.onSelectPartTime(active?null:pt.id)} title={lock??pt.description} className={`rounded-xl border text-left px-2 py-2 ${active?'border-[#4b9659] bg-[#e3f5e4]':lock?'border-[#e5d6ca] bg-[#f7f1e8] opacity-65':'border-[#e5d6ca] bg-[#fff7ec] hover:bg-[#fae9d5]'}`}>
@@ -683,9 +683,9 @@ export function HudOverlay(props: HudOverlayProps) {
                         })}
                       </div>
                     </> : life.uniYearsLeft>0 ? <span className="text-[#71685f]">Tamatkan pengajian untuk memulakan kerjaya sepenuh masa. Kerja sambilan masih tersedia.</span> : life.age<17 ? (
-                      <div className="flex items-center justify-between gap-2"><span>Belajar di Sekolah dan Library (SPM: <strong>{Math.round(life.spmPoints)}</strong>) · umur 17 penentuan Uni!</span><MiniBtn label="Ke Sekolah" accent onClick={()=>props.onWalkTo('landmark','school')}/><MiniBtn label="Ke Library" onClick={()=>props.onWalkTo('landmark','library')}/></div>
+                      <div className="school-actions detail-action-row flex items-center justify-between gap-2"><span>Belajar di Sekolah dan Library (SPM: <strong>{Math.round(life.spmPoints)}</strong>) · umur 17 penentuan Uni!</span><MiniBtn label="Ke Sekolah" accent onClick={()=>props.onWalkTo('landmark','school')}/><MiniBtn label="Ke Library" onClick={()=>props.onWalkTo('landmark','library')}/></div>
                     ) : (
-                      <div className="grid max-h-[200px] grid-cols-3 gap-1 overflow-auto sm:grid-cols-6">
+                      <div className="job-list grid max-h-[200px] grid-cols-3 gap-1 overflow-auto sm:grid-cols-6">
                         {JOBS.map(job=>{
                           const unlocked=EDUCATION_RANK[life.educationLevel]>=EDUCATION_RANK[job.minEducation],active=currentJob?.id===job.id;
                           const pay=projectedSalary(life,job);
@@ -718,7 +718,7 @@ export function HudOverlay(props: HudOverlayProps) {
 function StatBar({ label, value, color }: { label: string; value: number; color: string }) {
   return (
     <div className="stat-meter flex min-w-[44px] flex-col gap-0.5">
-      <div className="flex justify-between text-[9px] font-bold text-[#6e6a60] tabular-nums">
+      <div className="meter-label flex justify-between text-[9px] font-bold text-[#6e6a60] tabular-nums">
         <span>{label}</span>
         <span>{Math.round(value)}</span>
       </div>

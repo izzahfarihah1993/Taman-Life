@@ -378,7 +378,7 @@ export function ProximityCardMenu(props: ProximityCardMenuProps) {
               type="button"
               disabled={card.disabled}
               onClick={card.onClick}
-              className={`animate-card-deal card-delay-${Math.min(3, idx)} group flex min-h-[60px] cursor-pointer flex-col justify-between rounded-xl border-2 p-2 text-left transition-all hover:-translate-y-0.5 active:scale-[0.98] ${
+              className={`interaction-card animate-card-deal card-delay-${Math.min(3, idx)} group flex min-h-[60px] cursor-pointer flex-col justify-between rounded-xl border-2 p-2 text-left transition-all hover:-translate-y-0.5 active:scale-[0.98] ${
                 card.disabled
                   ? 'cursor-not-allowed border-[#e6d9c6] bg-[#f8f3ea] opacity-55'
                   : card.danger
@@ -388,16 +388,16 @@ export function ProximityCardMenu(props: ProximityCardMenuProps) {
                       : 'border-[#e5d6ca] bg-[#f7f1e8] hover:border-[#b95770] hover:bg-[#fff3e0]'
               }`}
             >
-              <div className="flex items-start gap-2">
+              <div className="interaction-body flex items-start gap-2">
                 <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#fffaf5] shadow-sm" style={{ color: card.iconColor }}>
                   <Icon className="h-3.5 w-3.5" />
                 </span>
-                <div className="min-w-0 flex-1">
+                <div className="interaction-copy min-w-0 flex-1">
                   <div className="text-[11.5px] font-extrabold leading-tight text-[#3e4b3f]">{card.title}</div>
                   <p className="mt-0.5 text-[10px] leading-snug text-[#665340]">{card.desc}</p>
                 </div>
               </div>
-              <div className="mt-1 flex justify-end">
+              <div className="interaction-hint mt-1 flex justify-end">
                 <span className="rounded-md bg-[#fffaf5] px-1.5 py-0.5 text-[9.5px] font-bold text-[#536858] tabular-nums">{card.hint}</span>
               </div>
             </button>

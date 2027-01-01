@@ -245,7 +245,7 @@
  .taman-dock-content .stat-meter {min-width:0;}
  .taman-dock-content :is(.overflow-y-auto,.overflow-auto) {max-height:none;overflow:visible;}
  .taman-dock-content .truncate {white-space:normal;overflow:visible;text-overflow:clip;}
- .taman-dock-content .grid>* {min-width:0;overflow-wrap:anywhere;}
+ .taman-dock-content .grid>* {min-width:0;}
  .today-layout,.people-switch{display:flex;flex-direction:column;align-items:stretch;gap:10px;}
  .today-summary {border-radius:15px;background:#f2f3e9;padding:11px;}
  .today-actions {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;}
@@ -320,9 +320,6 @@
  .bus-choice {width:44px;min-width:44px;background:#f5d78c;border-radius:10px;}
  .bus-choice svg {width:18px;height:18px;}
  .place-card button:not(.bus-choice){border-radius:10px;}
- .taman-dock-content .grid:has(>div>div>.mini-btn) {grid-template-columns:repeat(2,minmax(0,1fr));}
- .taman-dock-content .flex:has(>button.mini-btn) {flex-wrap:wrap;}
- .taman-dock-content .flex:has(>button.mini-btn)>div.min-w-0 {flex:1 1 100%;}
  .taman-dock-content .grid-cols-3 {grid-template-columns:repeat(2,minmax(0,1fr));}
 }
 @media (max-width:350px){
@@ -333,3 +330,105 @@
  .dock-time .advance-year {min-width:65px;}
  .dock-tab {font-size:9.5px;}
 }
+
+/* V2.6.1: allow whole labels and natural word wrapping, never letter columns. */
+.taman-dock-content,.taman-proximity,.game-modal-panel {word-break:normal;overflow-wrap:normal;hyphens:none;}
+.taman-dock-content .grid>* {min-width:0;}
+.portrait-row {display:flex;align-items:center;gap:8px;min-width:0;}
+.portrait-row>svg {flex:none;}
+.portrait-copy {flex:1 1 auto;min-width:0;}
+.detail-action-row {display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;flex-wrap:wrap;}
+.detail-action-row>div:first-child,.detail-action-row>span:first-child,.detail-action-row>strong:first-child {flex:1 1 130px;min-width:0;}
+.detail-action-row>button,.action-row>button {flex:0 0 auto;max-width:100%;}
+.action-row {display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+.balance-value,.event-age {white-space:nowrap;flex:none;}
+.person-name-line {row-gap:3px;}
+.person-name-line>span:not(:first-child) {flex:none;white-space:nowrap;}
+.meter-label {gap:3px;}
+.meter-label>span {white-space:nowrap;}
+.match-active {align-items:stretch;}
+.match-person {flex:1 1 240px;}
+.match-actions {flex:1 1 100%;}
+.match-search input {flex:1 1 180px;}
+.resident-search input {flex:1 1 145px;}
+.event-chapter {flex:1 1 220px;min-width:0;}
+.event-chapter>span {max-width:100%;min-width:0;}
+.event-age{margin-left:auto;}
+.interaction-card {min-width:0;}
+.interaction-body,.interaction-copy {min-width:0;}
+.interaction-hint {min-width:0;}
+.interaction-hint span {max-width:100%;text-align:right;line-height:1.35;}
+.ending-stats>* {min-width:0;}
+.ending-worth {font-size:clamp(17px,4.3vw,24px);overflow-wrap:normal;}
+@media (max-width:900px),(pointer:coarse) {
+ .taman-dock-content {font-size:13px;}
+ .taman-dock-content .mini-btn {display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;min-width:44px;}
+ .taman-dock-content .mini-btn svg {flex:none;}
+ .family-list {grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:8px;}
+ .family-list .spouse-entry {grid-column:1/-1;}
+ .family-entry,.spouse-entry,.child-entry,.home-entry {padding:10px;min-width:0;}
+ .family-entry div:first-child,.child-entry .portrait-copy {min-width:0;}
+ .child-entry .portrait-row {align-items:flex-start;}
+ .family-entry.detail-action-row>.mini-btn {margin-left:auto;}
+ .home-list {grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));}
+ .home-entry .action-row {flex-wrap:wrap;}
+ .home-entry .action-row button,.home-entry>.mini-btn {flex:none;}
+ .home-entry>div:first-child {flex:1 1 145px;}
+ .focus-person-card {flex-wrap:wrap;align-items:flex-start;}
+ .focus-person-card>div:first-child {flex:1 1 190px;}
+ .focus-person-actions {flex:1 1 auto;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:flex-end;}
+ .focus-person-actions>* {flex-shrink:0;}
+ .people-switch>div {display:flex;flex-wrap:wrap;justify-content:flex-start;}
+ .people-switch>div>button {flex:1 0 auto;padding-inline:9px;white-space:nowrap;}
+ .match-list {grid-template-columns:repeat(auto-fit,minmax(min(100%,214px),1fr));gap:8px;}
+ .match-entry {padding:9px;min-height:70px;gap:10px;}
+ .match-entry .portrait-copy {flex:1 1 0;}
+ .match-pagination>span {white-space:nowrap;}
+ .job-list {grid-template-columns:repeat(auto-fit,minmax(min(100%,154px),1fr));gap:8px;}
+ .place-list {grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr));}
+ .school-actions>span {flex:1 1 100%;}
+ .work-switch {flex-wrap:wrap;}
+ .work-switch>button {flex:1 0 auto;}
+ .proximity-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:8px;}
+ .proximity-grid .interaction-card {padding:10px;min-height:76px;}
+ .interaction-body {align-items:flex-start;}
+ .interaction-copy {flex:1 1 auto;}
+ .interaction-hint {justify-content:flex-end;margin-left:32px;}
+ .proximity-heading h3 {font-size:15px;}
+ .proximity-heading p {line-height:1.35;font-size:12px;}
+ .event-chapter {flex-basis:100%;}
+ .event-chapter>span {white-space:normal;}
+ .event-heading {align-items:flex-start;}
+ .event-age {margin-left:0;}
+ .ending-stats {grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));padding:12px;gap:14px;}
+}
+@media(max-width:620px){
+ .family-list,.home-list,.match-list {grid-template-columns:minmax(0,1fr);}
+ .family-list .spouse-entry {grid-column:auto;}
+ .proximity-grid {grid-template-columns:minmax(0,1fr);}
+ .proximity-grid .interaction-card {display:grid;grid-template-columns:minmax(0,1fr);gap:4px;}
+ .interaction-hint {margin-top:0;}
+ .home-entry .action-row {flex:0 1 auto;max-width:100%;}
+ .taman-dock-content .school-actions {justify-content:flex-start;}
+ .taman-dock-content .sheet-label>span {min-width:0;}
+}
+@media(max-width:350px){
+ .job-list {grid-template-columns:minmax(0,1fr);}
+ .home-entry>div:first-child {flex-basis:100%;}
+ .ending-stats {grid-template-columns:minmax(0,1fr);}
+ .ending-worth {font-size:22px;}
+}
+/* Compact switches keep their labels together; longer cards receive their own row. */
+@media(max-width:620px){
+ .taman-dock-content {max-height:43dvh;}
+ .work-switch {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;}
+ .work-switch>button {padding-inline:7px;min-width:0;}
+ .school-actions>span:first-child {flex:1 1 100%;}
+ .school-actions>button {flex:0 0 auto;}
+ .people-switch>div>button {flex:1 1 calc(33.333% - 8px);white-space:normal;min-width:min(83px,100%);padding-inline:6px;}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .taman-dock-content {max-height:35dvh;}
+}
+.diary-entry {white-space:normal;line-height:1.45;min-width:0;}
+.diary-entry strong {white-space:nowrap;}

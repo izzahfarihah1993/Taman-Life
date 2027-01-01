@@ -101,7 +101,7 @@ export function EndModal({ summary, best, onRespawn, onTitle }: EndModalProps) {
         </h2>
         <p className="mt-1.5 text-sm text-[#526357]">{summary.subtitle}</p>
 
-        <div className="mt-5 grid grid-cols-2 gap-3 rounded-2xl border border-[#e6d9d0] bg-[#f7f1e8] p-4 tabular-nums">
+        <div className="ending-stats mt-5 grid grid-cols-2 gap-3 rounded-2xl border border-[#e6d9d0] bg-[#f7f1e8] p-4 tabular-nums">
           <div>
             <div className="text-[11px] font-bold tracking-wider text-[#6e6a60] uppercase">
               Usia Akhir
@@ -114,7 +114,7 @@ export function EndModal({ summary, best, onRespawn, onTitle }: EndModalProps) {
             <div className="text-[11px] font-bold tracking-wider text-[#6e6a60] uppercase">
               Nilai Harta
             </div>
-            <div className="font-display text-2xl font-extrabold text-[#2f7553]">
+            <div className="ending-worth font-display text-2xl font-extrabold text-[#2f7553]">
               RM {summary.netWorth.toLocaleString()}
             </div>
           </div>
