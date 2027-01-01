@@ -1,4 +1,5 @@
 import {useMemo,useState} from 'react';
+import {ChevronRight,MessageCircle,Heart,Gift} from 'lucide-react';
 import type {LifeState,Neighbour} from '../game/types';
 import {listCatalogue} from '../game/matchCatalogue';
 import {PERSONALITY_BM,getProposalChance,isPotentialMatch,getMaxSpouses} from '../game/lifeSim';
@@ -49,9 +50,9 @@ export function MatchCatalogue({life,onConnect,onMeetOnline,onAction,onDate,onPr
       <div className="text-[10px] font-bold text-[#733953]">Hubungan {active.relationship}% · Cinta {active.romance}% {(active.proposalRetryAge??0)>life.age?' · Perlukan ruang':''}</div>
      </div></div>
      <div className="action-row match-actions flex flex-wrap gap-1">
-      <button type="button" className={neutral} onClick={()=>onAction(active.id,'talk')}>Chat</button>
-      <button type="button" className={neutral} onClick={()=>onAction(active.id,'flirt')} disabled={!isPotentialMatch(life,active)}>Bermesra</button>
-      <button type="button" className={neutral} disabled={life.stats.money<120} onClick={()=>onAction(active.id,'gift')}>Hadiah</button>
+      <button type="button" data-animated-card="match-action" className={neutral} onClick={()=>onAction(active.id,'talk')}><MessageCircle size={14} className="inline mr-1" aria-hidden="true"/>Chat</button>
+      <button type="button" data-animated-card="match-action" className={neutral} onClick={()=>onAction(active.id,'flirt')} disabled={!isPotentialMatch(life,active)}><Heart size={14} className="inline mr-1" aria-hidden="true"/>Bermesra</button>
+      <button type="button" data-animated-card="match-action" className={neutral} disabled={life.stats.money<120} onClick={()=>onAction(active.id,'gift')}><Gift size={14} className="inline mr-1" aria-hidden="true"/>Hadiah</button>
       {!active.dating?<button type="button" className={button} disabled={!isPotentialMatch(life,active)||active.relationship<100} onClick={()=>onDate(active.id)}>Bercinta</button>:<>
        <button type="button" className={button} disabled={!canMarry||!isPotentialMatch(life,active)} onClick={()=>onPropose(active.id)}>Lamar ({Math.round(getProposalChance(life,active.id)*100)}%)</button>
        <button type="button" className={neutral} onClick={()=>onBreakup(active.id)}>Berpisah baik</button>
@@ -64,12 +65,12 @@ export function MatchCatalogue({life,onConnect,onMeetOnline,onAction,onDate,onPr
     <input aria-label="Cari profil jodoh" placeholder="Nama, kerja, personaliti…" value={query} onChange={e=>{setQuery(e.target.value);setPage(0);}} className="min-w-[112px] flex-1 rounded border border-[#e5d6ca] bg-white px-2 py-1 text-[10px]"/>
    </div>
    <div className="match-list grid max-h-[206px] grid-cols-2 gap-1.5 overflow-y-auto sm:grid-cols-3 md:grid-cols-4">
-    {filtered.slice(safePage*SIZE,(safePage+1)*SIZE).map(n=><button key={n.id} type="button" onClick={()=>select(n)} className="match-entry portrait-row flex items-center gap-1.5 rounded-xl border border-[#e5d6ca] bg-[#fffaf5] p-1.5 text-left hover:border-[#b95778] hover:bg-[#fff0f5]">
+    {filtered.slice(safePage*SIZE,(safePage+1)*SIZE).map(n=><button key={n.id} type="button" data-animated-card="match-profile" onClick={()=>select(n)} className="match-entry portrait-row flex items-center gap-1.5 rounded-xl border border-[#e5d6ca] bg-[#fffaf5] p-1.5 text-left hover:border-[#b95778] hover:bg-[#fff0f5]">
       <PersonPortrait person={n} size={40}/>
       <span className="portrait-copy min-w-0"><span className="block text-[10px] font-extrabold leading-tight text-[#3e4b3f]">{n.name} · {n.age}t</span>
        <span className="block text-[9px] leading-tight text-[#71685f]">{n.role} · {PERSONALITY_BM[n.personality]} · {n.bracket}</span>
        <span className="text-[9px] font-bold text-[#a54b6b]">{view==='browse'?'Kenali ♥':formerNames.has(n.name)?'Bekas pasangan':n.dating?'Bercinta':(n.proposalRetryAge??0)>life.age?'Perlukan ruang':'Sambung kenal'}</span>
-      </span>
+      </span><ChevronRight aria-hidden="true" className="match-chevron card-chevron" size={16}/>
      </button>)}
     {!filtered.length&&<div className="col-span-full py-3 text-center text-[10px] text-[#71685f]">Tiada profil sepadan. Cuba carian lain.</div>}
    </div>

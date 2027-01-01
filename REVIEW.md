@@ -70,3 +70,8 @@ The version includes a static-assets Wrangler configuration for the existing Wor
 - Corrected the cramped layout that caused words to break into narrow columns: no blanket character-by-character wrapping or generic flex rules that force text into leftover space. Responsive cards keep portraits, names and body text together; action buttons wrap as whole controls.
 - Family and spouse records, children, matchmaking, housing/transport, school/career, travel, proximity interactions, event headers, diary and ending statistics now use roomier rows and natural word wrapping. The mobile drawer is slightly taller when opened to make longer text easier to read.
 - Existing simulation values, visuals, sound and gameplay remain unchanged. Layout audit uses fictional states, long names and large simulated balances. Review build only; no production deployment.
+
+## V2.7 Cozy Cards
+- Everyday activity cards now have individually colored illustrated icon stickers and raised tactile surfaces. Interaction, matchmaking and career cards have soft highlights, clear action indicators and more visual hierarchy; story decisions have a themed icon, numbered choices and a clear action chip.
+- Sheets and card groups enter with short staggered motion; enabled cards respond to press and hover without delaying their normal actions. A single short ring-and-spark tap acknowledgement is visual only, not a promise that an action succeeded. Sensitive situations use a neutral ring; disabled buttons do not trigger feedback. Reduced-motion preferences suppress the spark effect and decorative motion.
+- Existing V2.6.1 readable rows and mobile scrolling are retained. No additional media, sound, external assets, fees, gameplay rules or production deployment.

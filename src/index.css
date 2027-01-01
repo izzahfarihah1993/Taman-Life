@@ -432,3 +432,91 @@
 }
 .diary-entry {white-space:normal;line-height:1.45;min-width:0;}
 .diary-entry strong {white-space:nowrap;}
+
+/* V2.7 Cozy Cards — lightweight, repeatable micro-interactions. */
+:root{--card-raised:0 3px 0 #d1c3b8,0 5px 10px #3b4e3b08;}
+.game-viewport button[data-animated-card]{position:relative;transition:translate .18s ease,scale .16s cubic-bezier(.2,.75,.3,1.3),background-color .18s ease,border-color .18s ease,box-shadow .18s ease;touch-action:manipulation;}
+.game-viewport button[data-animated-card]:not(:disabled):active{scale:.975;translate:0 2px;box-shadow:none;}
+.game-viewport button[data-animated-card]:focus-visible{outline:3px solid #bd7992;outline-offset:2px;}
+.game-viewport button[data-animated-card]:disabled{cursor:not-allowed;}
+.game-viewport :is(.interaction-card,.story-choice,.mini-tile,.match-entry,.job-list button){border-radius:17px;border-width:1px;box-shadow:var(--card-raised);}
+.game-viewport :is(.interaction-card,.story-choice):not(:disabled){background-image:linear-gradient(135deg,#fffdf7 0%,#fcf1e7 100%);}
+.game-viewport .interaction-card[data-tap-tone=quiet]:not(:disabled){background-image:linear-gradient(135deg,#fff5f3,#fae5e4);}
+.game-viewport .match-entry:not(:disabled){background-image:linear-gradient(135deg,#fffdf9,#fff1f5);}
+.game-viewport :is(.interaction-card,.story-choice,.match-entry,.mini-tile){min-width:0;}
+.card-sticker,.story-sticker,.choice-number,.job-sticker{display:inline-flex;align-items:center;justify-content:center;flex:none;position:relative;border:1px solid transparent;}
+.card-sticker{width:36px;height:36px;border-radius:12px;box-shadow:0 2px 0 #50392812;}
+.card-sticker svg{width:22px;height:22px;flex:none;}
+.story-sticker{width:47px;height:47px;border-radius:16px;box-shadow:0 3px 0 #50392812;transform:rotate(-3deg);}
+.story-title-row{display:flex;align-items:center;gap:12px;margin:8px 0 3px;}
+.story-title-row h2{min-width:0;flex:1;text-wrap:balance;}
+.story-choice-heading{align-items:center;}
+.choice-number{width:29px;height:29px;border-radius:10px;font-family:var(--font-display);font-weight:900;font-size:12px;}
+.story-choice-heading>span:last-child{flex:1 1 auto;min-width:0;}
+.card-chevron{flex:none;color:#ac735e;transition:translate .18s ease;}
+.interaction-hint,.story-choice-footer{display:flex;align-items:center;gap:7px;justify-content:flex-end;flex-wrap:wrap;}
+.card-hint-chip{border:1px solid #e7d7c9;border-radius:999px;background:#fffdf9;padding:4px 9px;min-width:0;max-width:100%;line-height:1.25;}
+.interaction-title-dot{box-shadow:0 0 0 4px #e9d9ca;}
+.interaction-card:not(:disabled):active .card-sticker,.mini-tile:active .card-sticker{rotate:-7deg;}
+.mini-sticker{width:32px;height:32px;margin:1px 0 4px;}
+.mini-tile{background:linear-gradient(145deg,#fffdf9,#f8eee6);min-height:73px;gap:3px;}
+.job-heading{display:flex;align-items:center;gap:6px;margin-bottom:5px;min-width:0;}
+.job-heading>:last-child{min-width:0;}
+.job-sticker{width:25px;height:25px;border-radius:8px;background:#e9eddf;color:#52775f;}
+.pet-sticker{flex:none;}
+.match-chevron{margin-left:auto;color:#b95778;}
+.match-entry .portrait-copy{flex:1 1 0;min-width:0;}
+.match-entry svg[role=img]{border-radius:13px;box-shadow:0 2px 0 #6a4e3e19;}
+.match-entry .match-chevron{width:16px;height:16px;flex:none;}
+.dock-tab[aria-expanded=true] svg{animation:cardIconPop .35s cubic-bezier(.2,.8,.3,1.4) both;}
+@keyframes cardIconPop{0%{scale:.76;rotate:-8deg;}65%{scale:1.12;rotate:3deg;}100%{scale:1;rotate:0deg;}}
+@keyframes cardSheetIn{from{opacity:.75;translate:0 6px;}to{opacity:1;translate:0 0;}}
+.taman-dock-content{animation:cardSheetIn .2s ease-out both;}
+.card-tap-feedback{pointer-events:none;position:fixed;z-index:100;width:0;height:0;}
+.tap-ring{position:absolute;left:-12px;top:-12px;width:24px;height:24px;border-radius:50%;border:2px solid #e7b1c1;animation:tapRing .42s ease-out both;}
+.card-tap-feedback.quiet .tap-ring{border-color:#849589;}
+.tap-spark{position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:2px;background:var(--spark-color);rotate:45deg;animation:tapSpark .42s cubic-bezier(.13,.7,.35,1) both;}
+@keyframes tapRing{0%{scale:.4;opacity:.9;}100%{scale:2;opacity:0;}}
+@keyframes tapSpark{0%{opacity:0;translate:0 0;scale:.35;}22%{opacity:.9;scale:1;}100%{translate:var(--dx) var(--dy);opacity:0;scale:.3;}}
+@media(hover:hover) and (pointer:fine){
+ .game-viewport :is(.interaction-card,.story-choice,.mini-tile,.match-entry,.job-list button):not(:disabled):hover{translate:0 -2px;border-color:#c78a9b;box-shadow:0 5px 0 #ddc3bb,0 8px 15px #6a4c4c15;}
+ .game-viewport button[data-animated-card]:not(:disabled):hover .card-chevron{translate:3px 0;}
+ .game-viewport button[data-animated-card]:not(:disabled):hover .card-sticker{animation:cardIconPop .32s ease-out both;}
+}
+@media(max-width:900px),(pointer:coarse){
+ .game-viewport .interaction-card{padding:12px;}
+ .interaction-hint{margin-left:44px;}
+ .game-viewport .mini-tile{min-height:82px;padding:7px;}
+ .mini-tile .mini-sticker{width:31px;height:31px;}
+ .story-choice-heading{align-items:flex-start;}
+ .story-choice-heading>span:last-child{padding-top:4px;}
+ .story-title-row h2{font-size:22px;}
+ .game-viewport .story-choice{padding:13px;}
+ .story-choice-footer{margin-top:8px;}
+ .story-sticker{width:40px;height:40px;border-radius:13px;}
+ .story-sticker svg{width:23px;height:23px;}
+ .job-heading{align-items:flex-start;}
+ .job-heading>:last-child{line-height:1.3;}
+ .match-entry{gap:8px;}
+}
+@media(max-width:350px){
+ .story-title-row{gap:8px;}
+ .story-sticker{width:34px;height:34px;}
+ .story-sticker svg{width:20px;height:20px;}
+ .story-title-row h2{font-size:20px;}
+ .card-hint-chip{padding:4px 7px;}
+}
+@media(prefers-reduced-motion:reduce){
+ .card-tap-feedback{display:none!important;}
+ .game-viewport button[data-animated-card],.game-viewport button[data-animated-card] *,.taman-dock-content,.dock-tab[aria-expanded=true] svg{animation:none!important;transition:none!important;}
+ .game-viewport button[data-animated-card]:active,.game-viewport button[data-animated-card]:hover{scale:1;translate:none;}
+}
+.game-viewport .interaction-card[data-card-variant=featured]:not(:disabled){background-image:linear-gradient(135deg,#fff7fa,#f8e2e9);border-color:#cc8ba2;}
+.game-viewport .interaction-card[data-card-variant=danger]:not(:disabled){background-image:linear-gradient(135deg,#fff5f3,#fae5e4);border-color:#cf8888;}
+@keyframes cozyCardArrive{from{opacity:.72;translate:0 5px;scale:.985;}to{opacity:1;translate:0 0;scale:1;}}
+@media(prefers-reduced-motion:no-preference){
+ .today-actions>button,.place-list>div,.family-list>div,.match-list>button,.job-list>button{animation:cozyCardArrive .25s cubic-bezier(.2,.8,.3,1) backwards;}
+ .today-actions>button:nth-child(2),.place-list>div:nth-child(2),.family-list>div:nth-child(2),.match-list>button:nth-child(2),.job-list>button:nth-child(2){animation-delay:25ms;}
+ .today-actions>button:nth-child(3),.place-list>div:nth-child(3),.family-list>div:nth-child(3),.match-list>button:nth-child(3),.job-list>button:nth-child(3){animation-delay:50ms;}
+ .today-actions>button:nth-child(n+4),.place-list>div:nth-child(n+4),.family-list>div:nth-child(n+4),.match-list>button:nth-child(n+4),.job-list>button:nth-child(n+4){animation-delay:75ms;}
+}

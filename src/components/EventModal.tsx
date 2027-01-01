@@ -1,4 +1,4 @@
-import { BookOpen, Sparkles } from 'lucide-react';
+import { BookOpen, Sparkles, Heart, GraduationCap, Briefcase, Stethoscope, Scale, ChevronRight, MessageCircle } from 'lucide-react';
 import type { ActiveEvent } from '../game/types';
 
 interface EventModalProps {
@@ -28,6 +28,8 @@ const KIND_ACCENT: Record<ActiveEvent['kind'], string> = {
 
 export function EventModal({ event, age, onChoose }: EventModalProps) {
   const accent = KIND_ACCENT[event.kind] ?? '#ad526b';
+  const calm=['bully_victim','bully_perpetrator','spouse_cheated','affair_caught','health_scare','court_trial','lawyer_case','revenge_ambush','marriage_drama','uni_ldr'].includes(event.kind);
+  const EventIcon=event.kind==='school'||event.kind==='spm_result'||event.kind==='uni_offer'||event.kind==='asrama_offer'?GraduationCap:event.kind==='work_event'?Briefcase:event.kind==='health_scare'?Stethoscope:event.kind==='court_trial'||event.kind==='lawyer_case'?Scale:event.kind==='uni_ldr'||event.kind==='marriage_drama'||event.kind==='spouse_cheated'||event.kind==='affair_caught'?Heart:calm?MessageCircle:Sparkles;
 
   return (
     <div
@@ -38,7 +40,7 @@ export function EventModal({ event, age, onChoose }: EventModalProps) {
     >
       <div
         key={event.id}
-        className="game-modal-panel animate-pop-in w-full max-w-2xl rounded-[28px] border-2 border-[#e5d6ca] bg-[#fffaf5] p-6 text-[#382c21] shadow-[0_24px_60px_rgba(32,24,18,0.32)]"
+        className="story-modal game-modal-panel animate-pop-in w-full max-w-2xl rounded-[28px] border-2 border-[#e5d6ca] bg-[#fffaf5] p-6 text-[#382c21] shadow-[0_24px_60px_rgba(32,24,18,0.32)]"
       >
         <div className="event-heading mb-2 flex flex-wrap items-center justify-between gap-2">
           <div className="event-chapter flex flex-wrap items-center gap-2">
@@ -58,13 +60,13 @@ export function EventModal({ event, age, onChoose }: EventModalProps) {
           </span>
         </div>
 
-        <h2
+        <div className="story-title-row"><span className="story-sticker" aria-hidden="true" style={{color:accent,backgroundColor:accent+'20',borderColor:accent+'35'}}><EventIcon size={27} strokeWidth={2.15}/></span><h2
           id="event-modal-title"
           className="font-display text-2xl leading-tight font-extrabold text-[#3e4b3f]"
           style={{ textWrap: 'balance' }}
         >
           {event.title}
-        </h2>
+        </h2></div>
 
         <p className="mt-2.5 rounded-2xl border border-[#ebdec9] bg-[#fcf6eb] px-4 py-3 text-sm leading-relaxed text-[#4f3e2e]">
           {event.body}
@@ -77,17 +79,15 @@ export function EventModal({ event, age, onChoose }: EventModalProps) {
               key={opt.id}
               type="button"
               onClick={() => onChoose(opt.id)}
-              className={`animate-card-deal card-delay-${Math.min(3, idx)} group flex min-h-[104px] w-full cursor-pointer flex-col justify-between rounded-2xl border-2 border-[#e5d6ca] bg-[#f7f1e8] p-4 text-left transition-all hover:-translate-y-1 hover:border-[#b95770] hover:bg-[#fff4e3] hover:shadow-[0_8px_18px_rgba(140,80,35,0.12)] active:translate-y-0 focus-visible:ring-2 focus-visible:ring-[#b95770] focus-visible:outline-none`}
+              data-animated-card="story" data-tap-tone={calm?'quiet':undefined}
+              className={`story-choice animate-card-deal card-delay-${Math.min(3, idx)} group flex min-h-[104px] w-full cursor-pointer flex-col justify-between rounded-2xl border-2 border-[#e5d6ca] bg-[#f7f1e8] p-4 text-left transition-all hover:-translate-y-1 hover:border-[#b95770] hover:bg-[#fff4e3] hover:shadow-[0_8px_18px_rgba(140,80,35,0.12)] active:translate-y-0 focus-visible:ring-2 focus-visible:ring-[#b95770] focus-visible:outline-none`}
             >
               <div>
-                <div className="flex items-start justify-between gap-2">
-                  <span className="text-sm font-extrabold text-[#3e4b3f] group-hover:text-[#b54c28]">
+                <div className="story-choice-heading flex items-start gap-2">
+                  <span className="choice-number" style={{color:accent,backgroundColor:accent+'1d'}} aria-hidden="true">{String(idx+1).padStart(2,'0')}</span><span className="text-sm font-extrabold text-[#3e4b3f] group-hover:text-[#b54c28]">
                     {opt.label}
                   </span>
-                  <Sparkles
-                    className="h-4 w-4 shrink-0 opacity-60 transition-opacity group-hover:opacity-100"
-                    style={{ color: accent }}
-                  />
+
                 </div>
                 {opt.detail && (
                   <p className="mt-1.5 text-xs leading-snug text-[#63503e]">
@@ -95,10 +95,10 @@ export function EventModal({ event, age, onChoose }: EventModalProps) {
                   </p>
                 )}
               </div>
-              <div className="mt-3 flex justify-end">
-                <span className="rounded-lg bg-[#fffaf5] px-2.5 py-1 text-[11px] font-bold text-[#536858] tabular-nums">
-                  {opt.hint}
-                </span>
+              <div className="story-choice-footer mt-3 flex justify-end">
+                <span className="card-hint-chip rounded-lg bg-[#fffaf5] px-2.5 py-1 text-[11px] font-bold text-[#536858] tabular-nums">
+                  {opt.hint?.trim() || 'Pilih'}
+                </span><ChevronRight className="card-chevron" aria-hidden="true" size={19}/>
               </div>
             </button>
           ))}

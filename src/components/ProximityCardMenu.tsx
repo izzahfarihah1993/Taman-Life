@@ -1,5 +1,6 @@
 import {
   BedDouble,
+  ChevronRight,
   BookOpen,
   Bus,
   Car,
@@ -354,7 +355,7 @@ export function ProximityCardMenu(props: ProximityCardMenuProps) {
       <div className="proximity-heading mb-1.5 flex items-center justify-between gap-2 px-1">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: headerColor }} aria-hidden="true" />
+            <span className="interaction-title-dot h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: headerColor }} aria-hidden="true" />
             <h3 className="font-display text-sm font-extrabold text-[#3e4b3f]">{headerTitle}</h3>
           </div>
           <p className="text-[10.5px] font-semibold text-[#71685f]">{headerSub}</p>
@@ -377,6 +378,9 @@ export function ProximityCardMenu(props: ProximityCardMenuProps) {
               key={card.id}
               type="button"
               disabled={card.disabled}
+              data-animated-card="interaction"
+              data-card-variant={card.danger?'danger':card.accent?'featured':'standard'}
+              data-tap-tone={card.danger||target.id==='cemetery'||target.id==='hospital'||target.id==='police'||target.id==='court'?'quiet':undefined}
               onClick={card.onClick}
               className={`interaction-card animate-card-deal card-delay-${Math.min(3, idx)} group flex min-h-[60px] cursor-pointer flex-col justify-between rounded-xl border-2 p-2 text-left transition-all hover:-translate-y-0.5 active:scale-[0.98] ${
                 card.disabled
@@ -389,8 +393,8 @@ export function ProximityCardMenu(props: ProximityCardMenuProps) {
               }`}
             >
               <div className="interaction-body flex items-start gap-2">
-                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#fffaf5] shadow-sm" style={{ color: card.iconColor }}>
-                  <Icon className="h-3.5 w-3.5" />
+                <span className="card-sticker mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#fffaf5] shadow-sm" style={{ color: card.iconColor, backgroundColor:card.iconColor+'20',borderColor:card.iconColor+'35' }}>
+                  <Icon className="h-3.5 w-3.5" strokeWidth={2.25} aria-hidden="true"/>
                 </span>
                 <div className="interaction-copy min-w-0 flex-1">
                   <div className="text-[11.5px] font-extrabold leading-tight text-[#3e4b3f]">{card.title}</div>
@@ -398,7 +402,7 @@ export function ProximityCardMenu(props: ProximityCardMenuProps) {
                 </div>
               </div>
               <div className="interaction-hint mt-1 flex justify-end">
-                <span className="rounded-md bg-[#fffaf5] px-1.5 py-0.5 text-[9.5px] font-bold text-[#536858] tabular-nums">{card.hint}</span>
+                <span className="card-hint-chip rounded-md bg-[#fffaf5] px-1.5 py-0.5 text-[9.5px] font-bold text-[#536858] tabular-nums">{card.hint}</span>{!card.disabled&&<ChevronRight aria-hidden="true" size={17} className="card-chevron"/>}
               </div>
             </button>
           );

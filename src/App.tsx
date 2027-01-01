@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { EndModal, PauseModal } from './components/EndModal';
 import { EventModal } from './components/EventModal';
+import { CardTapFeedback } from './components/CardTapFeedback';
 import { HudOverlay, type DockTab } from './components/HudOverlay';
 import { TitleScreen } from './components/TitleScreen';
 import { sound } from './game/audio';
@@ -723,6 +724,7 @@ export default function App() {
           onTitle={() => setPhase('title')}
         />
       )}
+      <CardTapFeedback/>
     </main>
   );
 }
