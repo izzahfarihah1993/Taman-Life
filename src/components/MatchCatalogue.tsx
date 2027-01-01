@@ -7,6 +7,7 @@ import {PersonPortrait} from './PersonPortrait';
 
 type Props={
  life:LifeState;
+ compact?:boolean;
  onConnect:(id:string)=>void;
  onMeetOnline:()=>void;
  onAction:(id:string,action:'talk'|'flirt'|'gift'|'help')=>void;
@@ -14,8 +15,8 @@ type Props={
  onPropose:(id:string)=>void;
  onBreakup:(id:string)=>void;
 };
-const SIZE=8;
-export function MatchCatalogue({life,onConnect,onMeetOnline,onAction,onDate,onPropose,onBreakup}:Props){
+export function MatchCatalogue({life,compact=false,onConnect,onMeetOnline,onAction,onDate,onPropose,onBreakup}:Props){
+ const SIZE=compact?3:8;
  const [query,setQuery]=useState('');
  const [page,setPage]=useState(0);
  const [view,setView]=useState<'browse'|'known'>('browse');

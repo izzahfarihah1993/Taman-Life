@@ -14,6 +14,13 @@ import {
   Building2,
   Bus,
   ChevronDown,
+  ChevronLeft,
+  X,
+  Users,
+  Car,
+  Info,
+  NotebookPen,
+  List,
   ChevronUp,
   DoorOpen,
   FastForward,
@@ -64,6 +71,7 @@ import type {
 } from '../game/types';
 import type { NearbyInteractable } from '../three/TamanWorld';
 import { ProximityCardMenu } from './ProximityCardMenu';
+import {CompactPages,DetailPager,type QuickAction} from './CompactPanel';
 
 export type DockTab = 'life' | 'garden' | 'pets' | 'shop' | 'career' | 'romance' | 'places' | 'log';
 
@@ -137,14 +145,24 @@ interface HudOverlayProps {
 export function HudOverlay(props: HudOverlayProps) {
   const { life, timeSpeed, muted, nearby, menuOpen, activeTab, dockOpen } = props;
   const showInteraction=Boolean(nearby&&menuOpen&&!life.activeEvent&&!life.insideInterior);
+  const [compactPhone,setCompactPhone]=useState(()=>window.matchMedia('(max-width:620px) and (orientation:portrait)').matches);
+  const [detailOpen,setDetailOpen]=useState(false);
+  const [placeChoice,setPlaceChoice]=useState<LandmarkId|null>(null);
+  useEffect(()=>{
+    const query=window.matchMedia('(max-width:620px) and (orientation:portrait)');
+    const change=()=>{setCompactPhone(query.matches);setDetailOpen(false);setPlaceChoice(null);};
+    query.addEventListener('change',change);
+    return ()=>query.removeEventListener('change',change);
+  },[]);
+  useEffect(()=>{if(!dockOpen||showInteraction||life.activeEvent){setDetailOpen(false);setPlaceChoice(null);}},[dockOpen,showInteraction,life.activeEvent]);
   const [selectedCrop, setSelectedCrop] = useState<CropId>('kangkung');
   const [workSub,setWorkSub]=useState<'part'|'career'>('part');
   const [peopleSearch,setPeopleSearch]=useState('');
   const [singlesOnly,setSinglesOnly]=useState(false);
   const [peopleSub, setPeopleSub] = useState<'active' | 'family' | 'log' | 'online' | 'memorial'>('active');
 
-  useEffect(()=>{if(props.jodohRequest>0)setPeopleSub('online');},[props.jodohRequest]);
-  useEffect(()=>{if(props.memorialRequest>0)setPeopleSub('memorial');},[props.memorialRequest]);
+  useEffect(()=>{if(props.jodohRequest>0){setPeopleSub('online');setDetailOpen(true);}},[props.jodohRequest]);
+  useEffect(()=>{if(props.memorialRequest>0){setPeopleSub('memorial');setDetailOpen(true);}},[props.memorialRequest]);
   const [childMatch,setChildMatch]=useState<string|null>(null);
   const [noticeVisible,setNoticeVisible]=useState(true);
   useEffect(()=>{
@@ -201,6 +219,50 @@ export function HudOverlay(props: HudOverlayProps) {
     return parts[0];
   };
 
+  const titles={today:'Hari ini',people:'Komuniti',places:'Jom jalan-jalan',yard:'Kebun & haiwan',home:'Rumah saya',work:'Pelajaran & kerja'};
+  const openDetail=()=>setDetailOpen(true);
+  const selectPeople=(sub:typeof peopleSub)=>{setPeopleSub(sub);openDetail();};
+  const selectWork=(sub:typeof workSub)=>{setWorkSub(sub);openDetail();};
+  const shortcut=(id:string,label:string,icon:QuickAction['icon'],color:string,onClick:()=>void,hint?:string):QuickAction=>({id,label,icon,color,onClick,hint});
+  const leaf='#52775f',pink='#b95770',blue='#547d99',gold='#b78a40',purple='#9671b2';
+  const landmarks=LANDMARK_LIST.filter(l=>!['house','garden','car'].includes(l.id));
+  const pickedPlace=landmarks.find(l=>l.id===placeChoice);
+  const quickActions:QuickAction[]=normalizedTab==='today'?(life.age<4?[
+    shortcut('rest','Susu & Rehat',Coffee,gold,props.onRestHome,'+Sihat'),
+    shortcut('walk','Main dengan Ibu',Heart,pink,()=>props.onDoActivity('walk'),'+Ceria'),
+    shortcut('grow','Membesar',Sprout,leaf,props.onAdvanceYear,'+1 tahun'),
+    shortcut('info','Kisah hidup',Info,purple,openDetail,'Butiran'),
+  ]:[
+    shortcut('walk','Jalan',Footprints,leaf,()=>props.onDoActivity('walk'),'+Sihat'),
+    shortcut('study','Ulang Kaji',BookOpen,blue,()=>props.onDoActivity('study'),'+SPM'),
+    shortcut('clinic','Klinik',ClinicIcon,pink,()=>props.onDoActivity('clinic'),'RM450'),
+    shortcut('vacation','Cuti',Plane,gold,()=>props.onDoActivity('vacation'),'RM2.2k'),
+    shortcut('story','Cerita Taman',Dices,purple,props.onTamanMoment,'Aktiviti rawak'),
+    shortcut('info','Kisah hidup',Info,leaf,openDetail,'Butiran'),
+  ]):normalizedTab==='people'?[
+    shortcut('active','Jiran & aktif',Users,leaf,()=>selectPeople('active'),focusNeighbour?shortPersonLabel(focusNeighbour.name):'Penduduk'),
+    shortcut('family','Keluarga',Home,gold,()=>selectPeople('family'),`${life.children.length} anak`),
+    shortcut('online','Cari Jodoh',Heart,pink,()=>selectPeople('online'),'100 profil'),
+    shortcut('memorial','Kenangan',Sprout,blue,()=>selectPeople('memorial'),`${life.memorials.length} rekod`),
+    shortcut('log','Diari',NotebookPen,purple,()=>selectPeople('log'),'Kisah saya'),
+  ]:normalizedTab==='places'?(pickedPlace?[
+    shortcut('walk','Jalan',Footprints,leaf,()=>{props.onWalkTo('landmark',pickedPlace.id);setPlaceChoice(null);},pickedPlace.shortName),
+    ...(BUS_DESTINATIONS.includes(pickedPlace.id)&&pickedPlace.id!=='bus_stand'?[shortcut('bus','Naik bas',Bus,gold,()=>{props.onBoardBus(pickedPlace.id);setPlaceChoice(null);},pickedPlace.shortName)]:[]),
+    shortcut('back','Kembali',ChevronLeft,blue,()=>setPlaceChoice(null),'Lokasi lain'),
+  ]:landmarks.map(l=>shortcut(l.id,l.shortName,({school:GraduationCap,library:BookOpen,hospital:Stethoscope,bus_stand:Bus,shop:Store,stall:Utensils,farm:PawPrint,cemetery:Sprout,court:Building2} as Record<string,typeof Bus>)[l.id]??MapPin,leaf,()=>setPlaceChoice(l.id),BUS_DESTINATIONS.includes(l.id)?'Jalan / Bas':'Jalan'))):normalizedTab==='yard'?[
+    shortcut('garden','Kebun',Sprout,leaf,()=>isNear('garden','garden')?props.onOpenNearbyMenu():props.onWalkTo('garden','garden'),`${life.garden.length} batas`),
+    shortcut('farm','Kandang',PetIcon,gold,()=>props.onWalkTo('landmark','farm'),'Lembu & kambing'),
+    shortcut('crops','Pilih benih',Sprout,purple,openDetail,'Butiran kebun'),
+    ...life.pets.map(p=>shortcut(p.id,p.name,PetIcon,pink,()=>isNear('pet',p.id)?props.onOpenNearbyMenu():props.onWalkTo('pet',p.id),p.adopted?'Di rumah':`Mesra ${p.affection}%`)),
+  ]:normalizedTab==='home'?[
+    shortcut('enter','Masuk rumah',Home,leaf,()=>props.onEnterInterior('home',HOUSES[life.houseTier].name),HOUSES[life.houseTier].name),
+    shortcut('house','Kad rumah',DoorOpen,pink,()=>isNear('house','house')?props.onOpenNearbyMenu():props.onWalkTo('house','house'),'Pergi / naik taraf'),
+    shortcut('car','Kenderaan',Car,blue,()=>isNear('car','car')?props.onOpenNearbyMenu():props.onWalkTo('car','car'),'Pergi / naik taraf'),
+  ]:[
+    shortcut('part','Kerja Sambilan',Briefcase,leaf,()=>selectWork('part'),life.partTimeJobId?'Kerja aktif':'Gaji & syarat'),
+    shortcut('career','Pelajaran & Kerjaya',GraduationCap,blue,()=>selectWork('career'),'SPM & gaji'),
+    ...(life.currentJobId==='lawyer'?[shortcut('lawyer','Kes Lokap',Gavel,gold,props.onOpenLawyerCase,'Urus kes')]:[]),
+  ];
   return (
     <div className="hud-shell pointer-events-none fixed inset-0 z-10 flex flex-col justify-between p-2.5 md:p-3.5">
       {/* Baris Atas Ringkas */}
@@ -358,7 +420,7 @@ export function HudOverlay(props: HudOverlayProps) {
             <button
               type="button"
               onClick={props.onToggleDock}
-              aria-expanded={dockOpen}
+              aria-expanded={dockOpen} aria-label={compactPhone&&dockOpen?"Tutup panel":undefined}
               className="dock-visibility-toggle flex h-7 cursor-pointer items-center gap-1 rounded-t-xl border-2 border-b-0 border-[#e5d6ca] bg-[#fffaf5]/96 px-3 text-[11px] font-bold text-[#536858]"
             >
               {dockOpen ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronUp className="h-3.5 w-3.5" />}
@@ -391,7 +453,7 @@ export function HudOverlay(props: HudOverlayProps) {
                     type="button"
                     aria-label={label}
                     data-animated-card="navigation" aria-expanded={dockOpen&&normalizedTab===id}
-                    onClick={() => dockOpen&&normalizedTab===id&&!showInteraction?props.onToggleDock():props.onSetTab(targetTab)}
+                    onClick={() => {setDetailOpen(false);setPlaceChoice(null);dockOpen&&normalizedTab===id&&!showInteraction?props.onToggleDock():props.onSetTab(targetTab);}}
                     className={`dock-tab flex h-8 cursor-pointer items-center justify-center gap-1 rounded-xl px-1.5 text-[11px] font-bold whitespace-nowrap transition-all ${
                       dockOpen && normalizedTab === id
                         ? 'bg-[#496b59] text-[#fffaf5] shadow-sm'
@@ -405,7 +467,10 @@ export function HudOverlay(props: HudOverlayProps) {
               </div>
 
               {/* Kandungan Kompak — Tiada Scroll Paksa pada Desktop! */}
-              {dockOpen&&<div className="taman-dock-content taman-scroll p-2.5 text-[11px]" key={normalizedTab}>
+              {dockOpen&&compactPhone&&!showInteraction&&<CompactPages key={normalizedTab+(pickedPlace?.id??'')} title={pickedPlace?.shortName??titles[normalizedTab]} actions={quickActions} hideSingleHeader/>}
+              {dockOpen&&(!compactPhone||detailOpen)&&<div className={compactPhone?'mobile-detail-backdrop pointer-events-auto':'detail-wrapper'} onClick={e=>{if(compactPhone&&e.target===e.currentTarget)setDetailOpen(false);}}>
+              <div className={`taman-dock-content taman-scroll p-2.5 text-[11px] ${compactPhone?'mobile-detail-sheet':''}`} key={normalizedTab} role={compactPhone?'dialog':undefined} aria-modal={compactPhone?true:undefined} aria-label={compactPhone?titles[normalizedTab]:undefined}>
+                {compactPhone&&<div className="mobile-detail-header"><button type="button" onClick={()=>setDetailOpen(false)} aria-label="Kembali ke panel"><ChevronLeft size={20}/> Kembali</button><strong>{titles[normalizedTab]}</strong><button type="button" onClick={()=>setDetailOpen(false)} aria-label="Tutup butiran"><X size={19}/></button></div>}
                 <div className="sheet-label"><span>{({today:"Hari ini",people:"Komuniti",places:"Jom jalan-jalan",yard:"Kebun & haiwan",home:"Rumah saya",work:"Pelajaran & kerja"})[normalizedTab]}</span><button type="button" aria-label="Tutup panel" onClick={props.onToggleDock}><ChevronDown size={20}/></button></div>
                 {normalizedTab === 'today' && (
                   <div className="today-layout flex flex-wrap items-center justify-between gap-2">
@@ -507,7 +572,7 @@ export function HudOverlay(props: HudOverlayProps) {
                             <button type="button" aria-pressed={singlesOnly} onClick={()=>setSinglesOnly(v=>!v)} className={`rounded px-2 py-1 font-bold ${singlesOnly?'bg-[#b95778] text-white':'bg-[#efe1ca] text-[#526357]'}`}>Bujang</button>
                           </div>
                           <div className="grid max-h-[160px] grid-cols-2 gap-1 overflow-y-auto sm:grid-cols-3 md:grid-cols-4">
-                          {life.neighbours.filter((n) => n.id !== focusNeighbour.id && !n.onlineOnly && n.alive!==false && (!singlesOnly||isPotentialMatch(life,n)) && n.name.toLowerCase().includes(peopleSearch.toLowerCase())).map((n) => (
+                          <DetailPager enabled={compactPhone} size={4} key={peopleSearch+'-'+singlesOnly}>{life.neighbours.filter((n) => n.id !== focusNeighbour.id && !n.onlineOnly && n.alive!==false && (!singlesOnly||isPotentialMatch(life,n)) && n.name.toLowerCase().includes(peopleSearch.toLowerCase())).map((n) => (
                             <button
                               key={n.id}
                               type="button" data-animated-card="resident"
@@ -524,20 +589,20 @@ export function HudOverlay(props: HudOverlayProps) {
                               <span className="truncate text-[10px] font-extrabold text-[#3e4b3f]">{shortPersonLabel(n.name)}</span>
                               <span className="text-[9px] font-bold text-[#71685f] tabular-nums">{n.age}t · {n.relationship}% {n.isKid ? '· Budak' : n.dating ? '· ♥' : isPotentialMatch(life,n)?'· Bujang':''}</span>
                             </button>
-                          ))}
+                          ))}</DetailPager>
                         </div>
                         </div>
                       </div>
                     )}
 
                     {peopleSub==='online'&&(
-                      <MatchCatalogue key={props.jodohRequest} life={life} onConnect={props.onConnectCatalogue} onMeetOnline={props.onMeetOnline} onAction={props.onNeighbourAction} onDate={props.onStartDating} onPropose={props.onPropose} onBreakup={props.onEndDating}/>
+                      <MatchCatalogue compact={compactPhone} key={props.jodohRequest} life={life} onConnect={props.onConnectCatalogue} onMeetOnline={props.onMeetOnline} onAction={props.onNeighbourAction} onDate={props.onStartDating} onPropose={props.onPropose} onBreakup={props.onEndDating}/>
                     )}
                     {peopleSub === 'family' && (
                       <div className="family-list grid max-h-[310px] grid-cols-2 gap-1.5 overflow-y-auto sm:grid-cols-4">
                         {life.age>=18&&life.spouses.length<maxSpouses&&<button type="button" className="col-span-full rounded-xl bg-[#b95778] px-3 py-2 text-xs font-extrabold text-white" onClick={()=>setPeopleSub('online')}>💗 Cari Jodoh{life.exes.length?' Baru':''}</button>}
                         <div className="col-span-full rounded-lg bg-[#f7f1e8] p-2 text-[11px] font-bold text-[#526357]">{maritalStatus(life)} · Anak {life.children.length}/7 {life.pregnancy?' · Menanti kelahiran tahun hadapan':''}</div>
-                        {life.widowed.map(sp=><div key={sp.id} className="family-entry portrait-row flex items-center gap-2 rounded-xl border border-[#e5d6ca] bg-[#eee9e1] px-2 py-1.5"><PersonPortrait person={sp} size={36}/><div><strong>{sp.name}</strong><div className="text-[10px] text-[#71685f]">Dalam kenangan · Meninggal dunia</div></div></div>)}
+                        <DetailPager enabled={compactPhone} size={2}>{life.widowed.map(sp=><div key={sp.id} className="family-entry portrait-row flex items-center gap-2 rounded-xl border border-[#e5d6ca] bg-[#eee9e1] px-2 py-1.5"><PersonPortrait person={sp} size={36}/><div><strong>{sp.name}</strong><div className="text-[10px] text-[#71685f]">Dalam kenangan · Meninggal dunia</div></div></div>)}
                         {life.spouses.map(sp=>(
                           <div key={sp.id} className="spouse-entry col-span-2 rounded-xl border-2 border-[#b95778] bg-[#fdf0f4] px-2 py-1.5">
                             <div className="portrait-row"><PersonPortrait person={sp} size={44}/><div className="portrait-copy"><div className="font-extrabold text-[#5a3542]">{life.gender==='guy'?'Isteri':'Suami'} · {sp.name} · {sp.age}t</div>
@@ -568,13 +633,13 @@ export function HudOverlay(props: HudOverlayProps) {
                             </div>
                             {f.alive&&<MiniBtn label="Pergi" onClick={() => props.onWalkTo('family', f.id)} />}
                           </div>
-                        ))}
+                        ))}</DetailPager>
                       </div>
                     )}
 
                     {peopleSub==='memorial'&&<div className="rounded-xl border border-[#d5daca] bg-[#f3f5ea] p-2">
                       <div className="detail-action-row flex items-center justify-between"><strong>🌿 Taman Kenangan · {life.memorials.length}</strong><MiniBtn label="Ziarah" onClick={()=>props.onWalkTo('landmark','cemetery')}/></div>
-                      <div className="max-h-[180px] overflow-y-auto text-[10px]">{life.memorials.length===0?'Belum ada rekod pemergian.':life.memorials.slice().reverse().map(m=><div key={m.id} className="my-1 rounded bg-[#fffaf5] px-2 py-1"><strong>{m.name}</strong> · {m.relation} · {m.infant?'Si kecil':m.age+' tahun'} · {m.cause} · Tahun hidup {m.year}</div>)}</div>
+                      <div className="max-h-[180px] overflow-y-auto text-[10px]">{life.memorials.length===0?'Belum ada rekod pemergian.':<DetailPager enabled={compactPhone} size={3}>{life.memorials.slice().reverse().map(m=><div key={m.id} className="my-1 rounded bg-[#fffaf5] px-2 py-1"><strong>{m.name}</strong> · {m.relation} · {m.infant?'Si kecil':m.age+' tahun'} · {m.cause} · Tahun hidup {m.year}</div>)}</DetailPager>}</div>
                     </div>}
                     {peopleSub === 'log' && (
                       <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
@@ -691,7 +756,7 @@ export function HudOverlay(props: HudOverlayProps) {
                         <button type="button" disabled={life.age<18||(!life.ownsMotor&&life.stats.money<4200)||life.ride==='motor'} onClick={()=>props.onBuyRide('motor')} className="rounded-lg bg-[#dceaf3] px-2 py-1 font-bold disabled:opacity-40">{life.ownsMotor?'Guna Motosikal':'Beli Motor · RM4,200'}</button>
                       </div>
                       <div className="job-list grid max-h-[220px] grid-cols-2 gap-1.5 overflow-auto sm:grid-cols-3 lg:grid-cols-5">
-                        {PART_TIME_JOBS.map(pt=>{
+                        <DetailPager enabled={compactPhone} size={2}>{PART_TIME_JOBS.map(pt=>{
                           const lock=partTimeRequirement(life,pt),active=life.partTimeJobId===pt.id,net=partTimeNetPay(pt);
                           return <button key={pt.id} type="button" data-animated-card="job" disabled={!!lock&&!active} onClick={()=>props.onSelectPartTime(active?null:pt.id)} title={lock??pt.description} className={`rounded-xl border text-left px-2 py-2 ${active?'border-[#4b9659] bg-[#e3f5e4]':lock?'border-[#e5d6ca] bg-[#f7f1e8] opacity-65':'border-[#e5d6ca] bg-[#fff7ec] hover:bg-[#fae9d5]'}`}>
                             <div className="job-heading"><span className="job-sticker" aria-hidden="true"><Briefcase size={15}/></span><div className="font-extrabold text-[11px] text-[#3e4b3f]">{pt.name}</div></div>
@@ -701,19 +766,19 @@ export function HudOverlay(props: HudOverlayProps) {
                             <div className={`text-[9px] leading-tight ${lock?'text-[#a94a43] font-bold':'text-[#71685f]'}`}>{active?'Aktif · tekan untuk berhenti':lock??pt.description}</div>
                             <div className="text-[9px] text-[#71685f]">Stres +{pt.energyCost}/tahun</div>
                           </button>
-                        })}
+                        })}</DetailPager>
                       </div>
                     </> : life.uniYearsLeft>0 ? <span className="text-[#71685f]">Tamatkan pengajian untuk memulakan kerjaya sepenuh masa. Kerja sambilan masih tersedia.</span> : life.age<17 ? (
                       <div className="school-actions detail-action-row flex items-center justify-between gap-2"><span>Belajar di Sekolah dan Library (SPM: <strong>{Math.round(life.spmPoints)}</strong>) · umur 17 penentuan Uni!</span><MiniBtn label="Ke Sekolah" accent onClick={()=>props.onWalkTo('landmark','school')}/><MiniBtn label="Ke Library" onClick={()=>props.onWalkTo('landmark','library')}/></div>
                     ) : (
                       <div className="job-list grid max-h-[200px] grid-cols-3 gap-1 overflow-auto sm:grid-cols-6">
-                        {JOBS.map(job=>{
+                        <DetailPager enabled={compactPhone} size={3}>{JOBS.map(job=>{
                           const unlocked=EDUCATION_RANK[life.educationLevel]>=EDUCATION_RANK[job.minEducation],active=currentJob?.id===job.id;
                           const pay=projectedSalary(life,job);
                           return <button key={job.id} type="button" data-animated-card="job" disabled={!unlocked||active} onClick={()=>props.onSelectJob(job.id)} className={`flex flex-col rounded-lg border px-2 py-1 text-left ${active?'border-[#4b9659] bg-[#e3f5e4]':unlocked?'border-[#e5d6ca] bg-[#f7f1e8]':'opacity-45 border-[#e5d6ca]/40'}`}>
                             <span className="job-heading"><span className="job-sticker" aria-hidden="true"><Briefcase size={15}/></span><span className="text-[10px] font-extrabold">{job.title}</span></span><span className="text-[10px] font-bold text-[#287453]">RM{Math.round(pay/12).toLocaleString()}/bln</span><span className="text-[9px] text-[#71685f]">RM{pay.toLocaleString()}/tahun · {active?'Aktif':unlocked?'Layak':EDUCATION_LABEL_BM[job.minEducation]}</span>
                           </button>;
-                        })}
+                        })}</DetailPager>
                       </div>
                     )}
                     {life.currentJobId === 'lawyer' && (
@@ -728,7 +793,7 @@ export function HudOverlay(props: HudOverlayProps) {
                     )}
                   </div>
                 )}
-              </div>}
+              </div></div>}
             </div>
         </div>
       </div>

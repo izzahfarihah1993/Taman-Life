@@ -1,3 +1,5 @@
+import {useEffect,useState} from "react";
+import {CompactPages} from "./CompactPanel";
 import {
   BedDouble,
   ChevronRight,
@@ -91,6 +93,10 @@ interface ProximityCardMenuProps {
 
 export function ProximityCardMenu(props: ProximityCardMenuProps) {
   const { target, life, selectedCrop } = props;
+  const [compact,setCompact]=useState(()=>window.matchMedia('(max-width:620px) and (orientation:portrait)').matches);
+  useEffect(()=>{const query=window.matchMedia('(max-width:620px) and (orientation:portrait)');const change=()=>setCompact(query.matches);query.addEventListener('change',change);return()=>query.removeEventListener('change',change);},[]);
+  const [rich,setRich]=useState(false);
+  useEffect(()=>setRich(false),[target.kind,target.id]);
   const maxSpouses = getMaxSpouses(life.gender);
   const adoptedPetsCount = life.pets.filter((p) => p.adopted).length;
 
@@ -345,10 +351,14 @@ export function ProximityCardMenu(props: ProximityCardMenuProps) {
     }
   }
 
+  if(compact&&!rich)return <div className="taman-proximity pocket-proximity pointer-events-auto" role="dialog" aria-label={`Interaksi ${headerTitle}`}>
+    <CompactPages key={target.kind+'-'+target.id} title={headerTitle} pageSize={4} columns={2} actions={cards.map(c=>({id:c.id,label:c.title,hint:c.hint,description:c.desc,icon:c.icon,color:c.iconColor,onClick:c.onClick,disabled:c.disabled,quiet:c.danger||['cemetery','hospital','police','court'].includes(target.id)}))} controls={<><button type="button" aria-label="Butiran interaksi" onClick={()=>setRich(true)}>i</button><button type="button" aria-label="Tutup menu interaksi" onClick={props.onClose}><X size={17}/></button></>}/>
+    <span className="pocket-interaction-sub">{headerSub}</span>
+  </div>;
   return (
     <div
       key={`${target.kind}-${target.id}`}
-      className="taman-proximity animate-pop-in pointer-events-auto mx-auto w-full max-w-[520px] rounded-[22px] border-2 border-[#e0ccb0] bg-[#fffaf5]/97 p-2.5 shadow-[0_12px_30px_rgba(40,28,16,0.22)] sm:mx-0 sm:mr-2 sm:self-end"
+      className={`taman-proximity ${compact&&rich?'proximity-detail':''} animate-pop-in pointer-events-auto mx-auto w-full max-w-[520px] rounded-[22px] border-2 border-[#e0ccb0] bg-[#fffaf5]/97 p-2.5 shadow-[0_12px_30px_rgba(40,28,16,0.22)] sm:mx-0 sm:mr-2 sm:self-end`}
       role="dialog"
       aria-label={`Interaksi ${headerTitle}`}
     >
@@ -362,8 +372,8 @@ export function ProximityCardMenu(props: ProximityCardMenuProps) {
         </div>
         <button
           type="button"
-          onClick={props.onClose}
-          aria-label="Tutup menu interaksi"
+          onClick={compact&&rich?()=>setRich(false):props.onClose}
+          aria-label={compact&&rich?"Kembali ke interaksi ringkas":"Tutup menu interaksi"}
           className="flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#e5d6ca] bg-[#f7f1e8] text-[#526357] hover:bg-[#efe1ca]"
         >
           <X className="h-3.5 w-3.5" />
